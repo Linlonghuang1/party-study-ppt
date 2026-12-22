@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全面从严治党 · 课堂学习成果分享</title>
+  <meta name="description" content="习近平新时代中国特色社会主义思想概论·第十七章《全面从严治党》课堂学习成果分享演示文稿（共15页，含新华社《永远吹冲锋号》视频节选）。" />
+  <style>
+    :root {
+      --bg: #12090a;
+      --surface: rgba(26, 13, 15, 0.88);
+      --surface-solid: #1a0d0f;
+      --border: rgba(212, 175, 106, 0.28);
+      --gold: #d4af6a;
+      --gold-bright: #ecd095;
+      --crimson: #8f1d24;
+      --text: #f5efe6;
+      --muted: rgba(245, 239, 230, 0.68);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #231113 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Main viewport & 16:9 stage */
+    .viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(212, 175, 106, 0.14);
+      background: #0e0708;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .slide-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #140a0b;
+    }
+
+    /* Slide 13 exact video overlay (x=813816, y=1755648, cx=7086600, cy=3986212 on 12192000x6858000) */
+    .video-slot {
+      position: absolute;
+      left: 6.675%;
+      top: 25.6%;
+      width: 58.125%;
+      height: 58.125%;
+      z-index: 5;
+      background: #000;
+      overflow: hidden;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .video-slot video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .video-play-cover {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: radial-gradient(circle at center, rgba(18, 9, 10, 0.22) 0%, rgba(18, 9, 10, 0.56) 100%);
+      cursor: pointer;
+      transition: opacity 0.22s ease, background 0.22s ease;
+      z-index: 6;
+    }
+
+    .video-play-cover:hover {
+      background: radial-gradient(circle at center, rgba(143, 29, 36, 0.28) 0%, rgba(18, 9, 10, 0.52) 100%);
+    }
+
+    .video-play-cover.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .play-circle {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: rgba(143, 29, 36, 0.9);
+      border: 2px solid rgba(236, 208, 149, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .video-play-cover:hover .play-circle {
+      transform: scale(1.07);
+      background: rgba(168, 34, 42, 0.96);
+    }
+
+    .play-triangle {
+      width: 0;
+      height: 0;
+      margin-left: 6px;
+      border-style: solid;
+      border-width: 14px 0 14px 24px;
+      border-color: transparent transparent transparent #fff8ec;
+    }
+
+    .play-label {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(18, 9, 10, 0.78);
+      border: 1px solid rgba(212, 175, 106, 0.45);
+      color: #f7efe2;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    .video-error {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(18, 9, 10, 0.92);
+      color: var(--text);
+      padding: 20px;
+      text-align: center;
+      z-index: 8;
+    }
+
+    .video-error.visible {
+      display: flex;
+    }
+
+    .retry-btn {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--gold);
+      background: var(--crimson);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .retry-btn:hover {
+      filter: brightness(1.12);
+    }
+
+    /* Click zones on left/right edges for effortless mouse presenting */
+    .edge-nav {
+      position: absolute;
+      top: 0;
+      bottom: 72px;
+      width: 5.5%;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .edge-nav:hover {
+      opacity: 1;
+    }
+
+    .edge-nav.prev { left: 0; }
+    .edge-nav.next { right: 0; }
+
+    .edge-arrow {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(20, 10, 11, 0.72);
+      border: 1px solid var(--border);
+      color: var(--gold-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Bottom HUD controls */
+    .hud {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(12px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      max-width: calc(100vw - 32px);
+    }
+
+    body.hud-hidden .hud {
+      opacity: 0;
+      transform: translate(-50%, 16px);
+      pointer-events: none;
+    }
+
+    .hud-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 106, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .hud-btn:hover:not(:disabled) {
+      background: rgba(212, 175, 106, 0.16);
+      border-color: rgba(212, 175, 106, 0.55);
+      color: var(--gold-bright);
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .hud-btn.icon-only {
+      width: 34px;
+      padding: 0;
+      justify-content: center;
+      font-size: 15px;
+    }
+
+    .page-indicator {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      color: var(--gold-bright);
+      min-width: 58px;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    .progress-wrap {
+      width: 180px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(245, 239, 230, 0.16);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 6.67%;
+      background: linear-gradient(90deg, #b8333a, var(--gold));
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .hud-divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(212, 175, 106, 0.22);
+    }
+
+    .video-status {
+      font-size: 12px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px;
+      height: 30px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .video-status:hover {
+      border-color: rgba(212, 175, 106, 0.4);
+      color: var(--text);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .status-dot.loading {
+      background: #e5b75a;
+      box-shadow: 0 0 8px rgba(229, 183, 90, 0.8);
+    }
+
+    .status-dot.ready {
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.75);
+    }
+
+    .status-dot.error {
+      background: #f87171;
+    }
+
+    /* Outline / Thumbnail Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(8, 4, 4, 0.76);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .drawer {
+      width: min(1160px, 100%);
+      max-height: min(86vh, 840px);
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 22px;
+      border-bottom: 1px solid rgba(212, 175, 106, 0.18);
+    }
+
+    .drawer-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gold-bright);
+      letter-spacing: 0.03em;
+    }
+
+    .drawer-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 12px;
+      font-weight: 400;
+    }
+
+    .drawer-grid {
+      padding: 20px 22px 24px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 16px;
+    }
+
+    .thumb-card {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(212, 175, 106, 0.16);
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      text-align: left;
+      color: inherit;
+      padding: 0;
+    }
+
+    .thumb-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(212, 175, 106, 0.58);
+    }
+
+    .thumb-card.active {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(212, 175, 106, 0.32);
+    }
+
+    .thumb-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #100809;
+      overflow: hidden;
+    }
+
+    .thumb-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(18, 9, 10, 0.82);
+      border: 1px solid rgba(212, 175, 106, 0.4);
+      color: var(--gold-bright);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .thumb-video-tag {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(143, 29, 36, 0.92);
+      color: #fff;
+      font-size: 11px;
+    }
+
+    .thumb-caption {
+      padding: 9px 11px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Subtle top progress hairline even when HUD is hidden */
+    .top-hairline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 6.67%;
+      background: linear-gradient(90deg, #b8333a, var(--gold));
+      z-index: 25;
+      transition: width 0.2s ease;
+      pointer-events: none;
+    }
+
+    /* Screen-reader / search engine semantic outline */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-hairline" id="topHairline"></div>
+
+  <main class="viewport" id="viewport">
+    <div class="stage-wrap" id="stage" aria-label="演示文稿画布">
+      <!-- Slides injected by script -->
+      <div class="edge-nav prev" id="edgePrev" title="上一页 (←)">
+        <div class="edge-arrow">&#8249;</div>
+      </div>
+      <div class="edge-nav next" id="edgeNext" title="下一页 (→)">
+        <div class="edge-arrow">&#8250;</div>
+      </div>
+    </div>
+  </main>
+
+  <nav class="hud" id="hud" aria-label="演示控制栏">
+    <button class="hud-btn icon-only" id="btnPrev" title="上一页 (← / ↑)">&#8592;</button>
+    <span class="page-indicator" id="pageIndicator">01 / 15</span>
+    <button class="hud-btn icon-only" id="btnNext" title="下一页 (→ / ↓ / 空格)">&#8594;</button>
+
+    <div class="progress-wrap" id="progressWrap" title="点击跳转页面">
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="hud-divider"></div>
+
+    <button class="hud-btn" id="btnOutline" title="打开目录总览 (G)">目录</button>
+    <button class="hud-btn" id="btnFullscreen" title="切换全屏 (F)">全屏</button>
+
+    <div class="hud-divider"></div>
+
+    <button class="video-status" id="videoStatusBtn" title="点击立即后台缓冲第13页视频，防止网络波动卡顿">
+      <span class="status-dot" id="videoDot"></span>
+      <span id="videoStatusText">视频待缓冲</span>
+    </button>
+  </nav>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" role="dialog" aria-modal="true" aria-label="幻灯片目录">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-title">幻灯片目录（共 15 页）</span>
+          <span class="drawer-hint">快捷键：← → 翻页 · 空格 下一页/视频播放 · G 目录 · F 全屏</span>
+        </div>
+        <button class="hud-btn" id="btnCloseDrawer">关闭 (Esc)</button>
+      </div>
+      <div class="drawer-grid" id="drawerGrid"></div>
+    </div>
+  </div>
+
+  <!-- Semantic text for search engines and accessibility -->
+  <section class="sr-only">
+    <h1>习近平新时代中国特色社会主义思想概论 · 第十七章 全面从严治党 课堂学习成果分享</h1>
+    <p>汇报人：韦安鸿；PPT制作：梁宇轩、唐绍文；资料查找：陈佳豪、陶浩诺。</p>
+    <ol>
+      <li>全面从严治党：新时代党的建设的鲜明主题</li>
+      <li>学习地图：从四个问题读懂第十七章</li>
+      <li>打铁必须自身硬：为什么必须管党治党</li>
+      <li>科学内涵：“全面”“从严”“治”</li>
+      <li>以政治建设为统领的“5+2”布局</li>
+      <li>案例一（政治建设）：秦岭之问——批示之后，落实了吗？</li>
+      <li>铸魂与强基：思想上“铸魂”，组织上“强基”</li>
+      <li>案例二（作风建设）：7瓶白酒，喝掉的是纪律与民心</li>
+      <li>纪律与制度：让铁纪“长牙”、制度“生威”</li>
+      <li>案例三（反腐败）：反腐败是最彻底的自我革命</li>
+      <li>自我革命：跳出历史周期率的“第二个答案”</li>
+      <li>大党独有难题：六个“如何始终”</li>
+      <li>视频学习：影像里的自我革命（新华社《永远吹冲锋号》节选）</li>
+      <li>学习成果：从“听故事”到“见自己”</li>
+      <li>结语：赶考永远在路上</li>
+    </ol>
+  </section>
+
+  <script>
+    (function () {
+      const SLIDES = [
+        { num: 1,  title: '封面 · 全面从严治党', file: 'assets/slides/slide-01.jpg' },
+        { num: 2,  title: '学习地图 / 从四个问题读懂第十七章', file: 'assets/slides/slide-02.jpg' },
+        { num: 3,  title: '01 为什么 · 打铁必须自身硬', file: 'assets/slides/slide-03.jpg' },
+        { num: 4,  title: '01 科学内涵 · “全面”“从严”“治”', file: 'assets/slides/slide-04.jpg' },
+        { num: 5,  title: '02 怎么抓 · “5+2”总体布局', file: 'assets/slides/slide-05.jpg' },
+        { num: 6,  title: '案例一 · 政治建设：秦岭之问', file: 'assets/slides/slide-06.jpg' },
+        { num: 7,  title: '02 铸魂与强基 · 思想建设与组织建设', file: 'assets/slides/slide-07.jpg' },
+        { num: 8,  title: '案例二 · 作风建设：7 瓶白酒', file: 'assets/slides/slide-08.jpg' },
+        { num: 9,  title: '02 纪律与制度 · 让铁纪“长牙”', file: 'assets/slides/slide-09.jpg' },
+        { num: 10, title: '案例三 · 反腐败是最彻底的自我革命', file: 'assets/slides/slide-10.jpg' },
+        { num: 11, title: '04 自我革命 · 跳出历史周期率', file: 'assets/slides/slide-11.jpg' },
+        { num: 12, title: '04 大党独有难题 · 六个“如何始终”', file: 'assets/slides/slide-12.jpg' },
+        { num: 13, title: '04 视频学习 · 影像里的自我革命', file: 'assets/slides/slide-13.jpg', hasVideo: true },
+        { num: 14, title: '05 学习成果 · 从“听故事”到“见自己”', file: 'assets/slides/slide-14.jpg' },
+        { num: 15, title: '结语 · 赶考永远在路上', file: 'assets/slides/slide-15.jpg' }
+      ];
+
+      const VIDEO_SLIDE_INDEX = 12; // 0-based index for Slide 13
+      const TOTAL = SLIDES.length;
+
+      const stage = document.getElementById('stage');
+      const edgePrev = document.getElementById('edgePrev');
+      const edgeNext = document.getElementById('edgeNext');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnOutline = document.getElementById('btnOutline');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+      const pageIndicator = document.getElementById('pageIndicator');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressFill = document.getElementById('progressFill');
+      const topHairline = document.getElementById('topHairline');
+      const drawerBackdrop = document.getElementById('drawerBackdrop');
+      const drawerGrid = document.getElementById('drawerGrid');
+      const videoStatusBtn = document.getElementById('videoStatusBtn');
+      const videoDot = document.getElementById('videoDot');
+      const videoStatusText = document.getElementById('videoStatusText');
+
+      const slideEls = [];
+      const thumbEls = [];
+      let currentIndex = 0;
+      let videoEl = null;
+      let videoCoverEl = null;
+      let videoErrorEl = null;
+      let videoPreloadTriggered = false;
+      let hudTimer = null;
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      // Build slide DOM nodes
+      SLIDES.forEach((item, idx) => {
+        const section = document.createElement('section');
+        section.className = 'slide';
+        section.dataset.index = idx;
+
+        const img = document.createElement('img');
+        img.className = 'slide-img';
+        img.alt = item.title;
+        img.decoding = 'async';
+        // Eagerly load first 3 slides, lazy-assign the rest via smart preloader
+        if (idx <= 2) {
+          img.src = item.file;
+        } else {
+          img.dataset.src = item.file;
+        }
+        section.appendChild(img);
+
+        if (item.hasVideo) {
+          const slot = document.createElement('div');
+          slot.className = 'video-slot';
+
+          const video = document.createElement('video');
+          video.id = 'slideVideo';
+          video.src = 'assets/video.mp4';
+          video.poster = 'assets/video-poster.jpg';
+          video.controls = true;
+          video.playsInline = true;
+          video.preload = 'metadata';
+
+          const cover = document.createElement('div');
+          cover.className = 'video-play-cover';
+          cover.innerHTML =
+            '<div class="play-circle"><div class="play-triangle"></div></div>' +
+            '<div class="play-label">点击播放 · 新华社《永远吹冲锋号》（01:35）</div>';
+
+          const errBox = document.createElement('div');
+          errBox.className = 'video-error';
+          errBox.innerHTML =
+            '<div>当前网络加载视频受阻，请点击重试或切换备用访问域名。</div>' +
+            '<button class="retry-btn" type="button">重新加载视频</button>';
+
+          cover.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startVideoPlayback();
+          });
+
+          errBox.querySelector('.retry-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            retryVideoLoad();
+          });
+
+          video.addEventListener('play', () => {
+            cover.classList.add('hidden');
+            errBox.classList.remove('visible');
+          });
+
+          video.addEventListener('ended', () => {
+            cover.classList.remove('hidden');
+          });
+
+          video.addEventListener('loadstart', () => {
+            if (videoPreloadTriggered) updateVideoBadge('loading', '视频缓冲中…');
+          });
+
+          video.addEventListener('progress', () => {
+            updateBufferProgress();
+          });
+
+          video.addEventListener('canplaythrough', () => {
+            updateVideoBadge('ready', '第13页视频已就绪');
+          });
+
+          video.addEventListener('canplay', () => {
+            if (video.readyState >= 3 && videoStatusText.textContent !== '第13页视频已就绪') {
+              updateVideoBadge('ready', '视频可流畅播放');
+            }
+          });
+
+          video.addEventListener('error', () => {
+            updateVideoBadge('error', '视频加载失败，点此重试');
+            errBox.classList.add('visible');
+          });
+
+          // Prevent clicks on the video container from flipping slides
+          slot.addEventListener('click', (e) => e.stopPropagation());
+
+          slot.appendChild(video);
+          slot.appendChild(cover);
+          slot.appendChild(errBox);
+          section.appendChild(slot);
+
+          videoEl = video;
+          videoCoverEl = cover;
+          videoErrorEl = errBox;
+        }
+
+        stage.insertBefore(section, edgePrev);
+        slideEls.push(section);
+
+        // Build outline thumbnail card
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'thumb-card';
+        card.innerHTML =
+          '<div class="thumb-img-wrap">' +
+            '<img data-src="' + item.file + '" alt="' + item.title + '" decoding="async" />' +
+            '<span class="thumb-badge">' + pad2(item.num) + '</span>' +
+            (item.hasVideo ? '<span class="thumb-video-tag">含视频</span>' : '') +
+          '</div>' +
+          '<div class="thumb-caption">' + item.title + '</div>';
+        card.addEventListener('click', () => {
+          goToSlide(idx);
+          closeDrawer();
+        });
+        drawerGrid.appendChild(card);
+        thumbEls.push(card);
+      });
+
+      function ensureImageLoaded(idx) {
+        if (idx < 0 || idx >= TOTAL) return;
+        const img = slideEls[idx].querySelector('.slide-img');
+        if (img && img.dataset.src && !img.src) {
+          img.src = img.dataset.src;
+        }
+      }
+
+      function preloadNeighbors(idx) {
+        ensureImageLoaded(idx);
+        ensureImageLoaded(idx + 1);
+        ensureImageLoaded(idx + 2);
+        ensureImageLoaded(idx - 1);
+      }
+
+      // Gently preload remaining slide images in background so page flips never stall
+      function preloadAllSlidesBackground() {
+        let i = 0;
+        function step() {
+          if (i >= TOTAL) {
+            // Once all 15 lightweight images are loaded, quietly begin buffering video
+            triggerVideoPreload();
+            return;
+          }
+          ensureImageLoaded(i);
+          i++;
+          setTimeout(step, 180);
+        }
+        setTimeout(step, 600);
+      }
+
+      function updateVideoBadge(state, label) {
+        videoDot.className = 'status-dot ' + state;
+        videoStatusText.textContent = label;
+      }
+
+      function updateBufferProgress() {
+        if (!videoEl || !videoEl.duration || !videoEl.buffered.length) return;
+        const end = videoEl.buffered.end(videoEl.buffered.length - 1);
+        const pct = Math.min(100, Math.round((end / videoEl.duration) * 100));
+        if (pct >= 98) {
+          updateVideoBadge('ready', '第13页视频已就绪');
+        } else if (pct > 0) {
+          updateVideoBadge('loading', '视频已缓冲 ' + pct + '%');
+        }
+      }
+
+      function triggerVideoPreload() {
+        if (!videoEl || videoPreloadTriggered) return;
+        videoPreloadTriggered = true;
+        updateVideoBadge('loading', '视频缓冲中…');
+        videoEl.preload = 'auto';
+        videoEl.load();
+      }
+
+      function retryVideoLoad() {
+        if (!videoEl) return;
+        videoErrorEl.classList.remove('visible');
+        videoPreloadTriggered = true;
+        updateVideoBadge('loading', '正在重新加载…');
+        const cacheBust = location.protocol.startsWith('http') ? ('?t=' + Date.now()) : '';
+        videoEl.src = 'assets/video.mp4' + cacheBust;
+        videoEl.preload = 'auto';
+        videoEl.load();
+      }
+
+      function startVideoPlayback() {
+        if (!videoEl) return;
+        videoPreloadTriggered = true;
+        videoEl.preload = 'auto';
+        videoCoverEl.classList.add('hidden');
+        const p = videoEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            videoCoverEl.classList.remove('hidden');
+          });
+        }
+      }
+
+      function goToSlide(idx, updateHash = true) {
+        const target = Math.max(0, Math.min(TOTAL - 1, idx));
+
+        // Pause video automatically when leaving Slide 13
+        if (currentIndex === VIDEO_SLIDE_INDEX && target !== VIDEO_SLIDE_INDEX && videoEl && !videoEl.paused) {
+          videoEl.pause();
+        }
+
+        slideEls[currentIndex].classList.remove('active');
+        thumbEls[currentIndex].classList.remove('active');
+
+        currentIndex = target;
+        preloadNeighbors(currentIndex);
+
+        slideEls[currentIndex].classList.add('active');
+        thumbEls[currentIndex].classList.add('active');
+
+        // Start buffering video well before reaching Slide 13 (from Slide 9 onward)
+        if (currentIndex >= 8) {
+          triggerVideoPreload();
+        }
+
+        const pct = ((currentIndex + 1) / TOTAL) * 100;
+        pageIndicator.textContent = pad2(currentIndex + 1) + ' / ' + pad2(TOTAL);
+        progressFill.style.width = pct + '%';
+        topHairline.style.width = pct + '%';
+        btnPrev.disabled = currentIndex === 0;
+        btnNext.disabled = currentIndex === TOTAL - 1;
+        edgePrev.style.display = currentIndex === 0 ? 'none' : 'flex';
+        edgeNext.style.display = currentIndex === TOTAL - 1 ? 'none' : 'flex';
+
+        if (updateHash) {
+          const newHash = '#' + (currentIndex + 1);
+          if (location.hash !== newHash) {
+            history.replaceState(null, '', newHash);
+          }
+        }
+      }
+
+      function openDrawer() {
+        drawerBackdrop.classList.add('open');
+        // Load all thumbnails when drawer opens
+        drawerGrid.querySelectorAll('img[data-src]').forEach((img) => {
+          if (!img.src) img.src = img.dataset.src;
+        });
+        showHud();
+      }
+
+      function closeDrawer() {
+        drawerBackdrop.classList.remove('open');
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+        } else {
+          document.exitFullscreen && document.exitFullscreen();
+        }
+      }
+
+      function showHud() {
+        document.body.classList.remove('hud-hidden');
+        clearTimeout(hudTimer);
+        hudTimer = setTimeout(() => {
+          if (!drawerBackdrop.classList.contains('open')) {
+            document.body.classList.add('hud-hidden');
+          }
+        }, 2800);
+      }
+
+      // Event listeners
+      btnPrev.addEventListener('click', () => goToSlide(currentIndex - 1));
+      btnNext.addEventListener('click', () => goToSlide(currentIndex + 1));
+      edgePrev.addEventListener('click', (e) => { e.stopPropagation(); goToSlide(currentIndex - 1); });
+      edgeNext.addEventListener('click', (e) => { e.stopPropagation(); goToSlide(currentIndex + 1); });
+
+      btnOutline.addEventListener('click', openDrawer);
+      btnCloseDrawer.addEventListener('click', closeDrawer);
+      drawerBackdrop.addEventListener('click', (e) => {
+        if (e.target === drawerBackdrop) closeDrawer();
+      });
+
+      btnFullscreen.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', () => {
+        btnFullscreen.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+      });
+
+      videoStatusBtn.addEventListener('click', () => {
+        if (videoDot.classList.contains('error')) {
+          retryVideoLoad();
+        } else if (!videoPreloadTriggered) {
+          triggerVideoPreload();
+        } else {
+          goToSlide(VIDEO_SLIDE_INDEX);
+        }
+      });
+
+      progressWrap.addEventListener('click', (e) => {
+        const rect = progressWrap.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const targetIdx = Math.min(TOTAL - 1, Math.floor(ratio * TOTAL));
+        goToSlide(targetIdx);
+      });
+
+      // Clicking slide canvas advances to next slide (except Slide 13 video box)
+      stage.addEventListener('click', () => {
+        if (currentIndex < TOTAL - 1) goToSlide(currentIndex + 1);
+      });
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        showHud();
+        if (drawerBackdrop.classList.contains('open')) {
+          if (e.key === 'Escape' || e.key.toLowerCase() === 'g') {
+            e.preventDefault();
+            closeDrawer();
+          }
+          return;
+        }
+
+        switch (e.key) {
+          case 'ArrowRight':
+          case 'ArrowDown':
+          case 'PageDown':
+            e.preventDefault();
+            goToSlide(currentIndex + 1);
+            break;
+          case 'ArrowLeft':
+          case 'ArrowUp':
+          case 'PageUp':
+            e.preventDefault();
+            goToSlide(currentIndex - 1);
+            break;
+          case ' ':
+            e.preventDefault();
+            if (currentIndex === VIDEO_SLIDE_INDEX && videoEl) {
+              if (videoEl.paused) startVideoPlayback();
+              else videoEl.pause();
+            } else {
+              goToSlide(currentIndex + 1);
+            }
+            break;
+          case 'Home':
+            e.preventDefault();
+            goToSlide(0);
+            break;
+          case 'End':
+            e.preventDefault();
+            goToSlide(TOTAL - 1);
+            break;
+          case 'g':
+          case 'G':
+            e.preventDefault();
+            openDrawer();
+            break;
+          case 'f':
+          case 'F':
+            e.preventDefault();
+            toggleFullscreen();
+            break;
+        }
+      });
+
+      window.addEventListener('hashchange', () => {
+        const n = parseInt(location.hash.replace('#', ''), 10);
+        if (!isNaN(n) && n >= 1 && n <= TOTAL) {
+          goToSlide(n - 1, false);
+        }
+      });
+
+      window.addEventListener('mousemove', showHud);
+
+      // Initialize from URL hash if present
+      const initNum = parseInt(location.hash.replace('#', ''), 10);
+      const startIdx = (!isNaN(initNum) && initNum >= 1 && initNum <= TOTAL) ? initNum - 1 : 0;
+      goToSlide(startIdx, false);
+      showHud();
+      preloadAllSlidesBackground();
+    })();
+  </script>
+</body>
+</html>
