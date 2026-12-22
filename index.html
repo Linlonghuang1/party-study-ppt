@@ -4,19 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>全面从严治党 · 课堂学习成果分享</title>
-  <meta name="description" content="习近平新时代中国特色社会主义思想概论·第十七章《全面从严治党》课堂学习成果分享演示文稿（共15页，含新华社《永远吹冲锋号》视频节选）。" />
+  <meta name="description" content="习近平新时代中国特色社会主义思想概论·第十七章《全面从严治党》课堂学习成果分享交互式演示系统（共15页，含新华社《永远吹冲锋号》视频节选）。" />
   <style>
     :root {
-      --bg: #12090a;
-      --surface: rgba(26, 13, 15, 0.88);
-      --surface-solid: #1a0d0f;
-      --border: rgba(212, 175, 106, 0.28);
-      --gold: #d4af6a;
-      --gold-bright: #ecd095;
-      --crimson: #8f1d24;
-      --text: #f5efe6;
-      --muted: rgba(245, 239, 230, 0.68);
-      --radius: 12px;
+      --bg: #0c0607;
+      --surface: rgba(20, 10, 12, 0.84);
+      --surface-strong: rgba(24, 12, 14, 0.94);
+      --border: rgba(214, 178, 109, 0.26);
+      --border-strong: rgba(236, 208, 149, 0.56);
+      --gold: #d6b26d;
+      --gold-bright: #f2d79c;
+      --crimson: #941f27;
+      --crimson-glow: rgba(168, 34, 42, 0.55);
+      --text: #f6f0e7;
+      --muted: rgba(246, 240, 231, 0.64);
+      --ambient-r: 138;
+      --ambient-g: 42;
+      --ambient-b: 44;
     }
 
     * {
@@ -29,31 +33,74 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 45%, #231113 0%, var(--bg) 72%);
+      background: var(--bg);
       color: var(--text);
       font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
       user-select: none;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Main viewport & 16:9 stage */
+    /* ============ AMBIENT CINEMA BACKDROP ============ */
+    .ambient-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: #0b0607;
+    }
+
+    .ambient-glow {
+      position: absolute;
+      inset: -18%;
+      background:
+        radial-gradient(ellipse 68% 58% at 50% 48%, rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.34) 0%, rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.12) 45%, transparent 76%),
+        radial-gradient(circle at 18% 82%, rgba(214, 178, 109, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 84% 18%, rgba(148, 31, 39, 0.16) 0%, transparent 50%);
+      filter: blur(42px);
+      transition: background 0.9s ease, opacity 0.6s ease;
+      will-change: transform, opacity;
+    }
+
+    #particleCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.52;
+    }
+
+    /* ============ STAGE VIEWPORT ============ */
     .viewport {
       position: relative;
+      z-index: 2;
       width: 100vw;
       height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0;
+      perspective: 2200px;
+    }
+
+    .stage-shell {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      transform-style: preserve-3d;
     }
 
     .stage-wrap {
       position: relative;
-      width: min(100vw, calc(100vh * 16 / 9));
-      height: min(100vh, calc(100vw * 9 / 16));
-      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(212, 175, 106, 0.14);
+      width: 100%;
+      height: 100%;
       background: #0e0708;
       overflow: hidden;
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(214, 178, 109, 0.18),
+        0 0 60px rgba(var(--ambient-r), var(--ambient-g), var(--ambient-b), 0.22);
+      transition: box-shadow 0.8s ease;
+      transform-style: preserve-3d;
     }
 
     .slide {
@@ -62,14 +109,30 @@
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
+      will-change: transform, opacity, clip-path, filter;
+      transform-origin: center center;
+      backface-visibility: hidden;
     }
 
     .slide.active {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
+      z-index: 3;
+    }
+
+    .slide.animating-out {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: none;
       z-index: 2;
+    }
+
+    .slide.animating-in {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 4;
     }
 
     .slide-img {
@@ -77,20 +140,41 @@
       height: 100%;
       display: block;
       object-fit: contain;
-      background: #140a0b;
+      background: #12090a;
+      pointer-events: none;
     }
 
-    /* Slide 13 exact video overlay (x=813816, y=1755648, cx=7086600, cy=3986212 on 12192000x6858000) */
+    /* Gold shimmer sweep overlay during slide transition */
+    .gold-sweep {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(
+        102deg,
+        transparent 0%,
+        transparent 44%,
+        rgba(242, 215, 156, 0.08) 47.5%,
+        rgba(242, 215, 156, 0.55) 50%,
+        rgba(242, 215, 156, 0.08) 52.5%,
+        transparent 56%,
+        transparent 100%
+      );
+      will-change: transform, opacity;
+    }
+
+    /* ============ SLIDE 13 EXACT VIDEO OVERLAY ============ */
     .video-slot {
       position: absolute;
       left: 6.675%;
       top: 25.6%;
       width: 58.125%;
       height: 58.125%;
-      z-index: 5;
+      z-index: 6;
       background: #000;
       overflow: hidden;
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.36);
     }
 
     .video-slot video {
@@ -108,15 +192,15 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      background: radial-gradient(circle at center, rgba(18, 9, 10, 0.22) 0%, rgba(18, 9, 10, 0.56) 100%);
+      gap: 14px;
+      background: radial-gradient(circle at center, rgba(16, 8, 9, 0.16) 0%, rgba(16, 8, 9, 0.58) 100%);
       cursor: pointer;
-      transition: opacity 0.22s ease, background 0.22s ease;
-      z-index: 6;
+      transition: opacity 0.24s ease, background 0.24s ease;
+      z-index: 7;
     }
 
     .video-play-cover:hover {
-      background: radial-gradient(circle at center, rgba(143, 29, 36, 0.28) 0%, rgba(18, 9, 10, 0.52) 100%);
+      background: radial-gradient(circle at center, rgba(148, 31, 39, 0.26) 0%, rgba(16, 8, 9, 0.52) 100%);
     }
 
     .video-play-cover.hidden {
@@ -124,22 +208,38 @@
       pointer-events: none;
     }
 
-    .play-circle {
-      width: 78px;
-      height: 78px;
+    .play-ring {
+      position: relative;
+      width: 84px;
+      height: 84px;
       border-radius: 50%;
-      background: rgba(143, 29, 36, 0.9);
-      border: 2px solid rgba(236, 208, 149, 0.85);
+      background: rgba(148, 31, 39, 0.88);
+      border: 2px solid rgba(242, 215, 156, 0.9);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-      transition: transform 0.18s ease, background 0.18s ease;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 28px rgba(214, 178, 109, 0.3);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
     }
 
-    .video-play-cover:hover .play-circle {
-      transform: scale(1.07);
-      background: rgba(168, 34, 42, 0.96);
+    .play-ring::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1px solid rgba(242, 215, 156, 0.42);
+      animation: pulseRing 2.2s ease-out infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.18); opacity: 0; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+
+    .video-play-cover:hover .play-ring {
+      transform: scale(1.08);
+      background: rgba(176, 36, 45, 0.96);
     }
 
     .play-triangle {
@@ -147,18 +247,19 @@
       height: 0;
       margin-left: 6px;
       border-style: solid;
-      border-width: 14px 0 14px 24px;
+      border-width: 15px 0 15px 25px;
       border-color: transparent transparent transparent #fff8ec;
     }
 
     .play-label {
-      padding: 6px 14px;
+      padding: 6px 15px;
       border-radius: 999px;
-      background: rgba(18, 9, 10, 0.78);
-      border: 1px solid rgba(212, 175, 106, 0.45);
-      color: #f7efe2;
+      background: rgba(18, 9, 10, 0.82);
+      border: 1px solid rgba(214, 178, 109, 0.48);
+      color: #f8f1e4;
       font-size: 13px;
       letter-spacing: 0.04em;
+      backdrop-filter: blur(8px);
     }
 
     .video-error {
@@ -169,16 +270,14 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
-      background: rgba(18, 9, 10, 0.92);
+      background: rgba(16, 8, 9, 0.92);
       color: var(--text);
       padding: 20px;
       text-align: center;
       z-index: 8;
     }
 
-    .video-error.visible {
-      display: flex;
-    }
+    .video-error.visible { display: flex; }
 
     .retry-btn {
       padding: 8px 18px;
@@ -190,96 +289,353 @@
       cursor: pointer;
     }
 
-    .retry-btn:hover {
-      filter: brightness(1.12);
+    /* ============ INTERACTIVE CANVAS (LASER + ANNOTATION) ============ */
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
     }
 
-    /* Click zones on left/right edges for effortless mouse presenting */
+    #fxCanvas.interactive {
+      pointer-events: auto;
+    }
+
+    #fxCanvas.cursor-laser {
+      cursor: none;
+    }
+
+    #fxCanvas.cursor-draw {
+      cursor: crosshair;
+    }
+
+    /* ============ OPTICAL MAGNIFIER LOUPE (HOLD Z) ============ */
+    .loupe {
+      position: absolute;
+      width: 248px;
+      height: 248px;
+      border-radius: 50%;
+      z-index: 14;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.84);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      border: 2px solid rgba(242, 215, 156, 0.9);
+      box-shadow:
+        0 18px 50px rgba(0, 0, 0, 0.72),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+        0 0 24px rgba(214, 178, 109, 0.35);
+      background-repeat: no-repeat;
+      background-color: #140a0b;
+      overflow: hidden;
+    }
+
+    .loupe.active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .loupe::before, .loupe::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      background: rgba(242, 215, 156, 0.45);
+      transform: translate(-50%, -50%);
+    }
+    .loupe::before { width: 16px; height: 1px; }
+    .loupe::after { width: 1px; height: 16px; }
+
+    .loupe-tag {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 8, 9, 0.78);
+      border: 1px solid rgba(214, 178, 109, 0.4);
+      color: var(--gold-bright);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    /* ============ EDGE CLICK NAVIGATORS ============ */
     .edge-nav {
       position: absolute;
       top: 0;
-      bottom: 72px;
-      width: 5.5%;
-      z-index: 4;
+      bottom: 76px;
+      width: 5.2%;
+      z-index: 8;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       opacity: 0;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.22s ease;
     }
 
-    .edge-nav:hover {
-      opacity: 1;
-    }
-
+    .edge-nav:hover { opacity: 1; }
     .edge-nav.prev { left: 0; }
     .edge-nav.next { right: 0; }
 
     .edge-arrow {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
-      background: rgba(20, 10, 11, 0.72);
+      background: rgba(18, 9, 10, 0.72);
       border: 1px solid var(--border);
       color: var(--gold-bright);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
+      transition: transform 0.18s ease, border-color 0.18s ease;
     }
 
-    /* Bottom HUD controls */
+    .edge-nav:hover .edge-arrow {
+      transform: scale(1.08);
+      border-color: var(--border-strong);
+    }
+
+    /* ============ TOP HAIRLINE & TOAST ============ */
+    .top-hairline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 6.67%;
+      background: linear-gradient(90deg, #b8333a, var(--gold-bright));
+      box-shadow: 0 0 12px rgba(242, 215, 156, 0.6);
+      z-index: 30;
+      transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translate(-50%, 10px);
+      z-index: 45;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      color: var(--gold-bright);
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Active tool badge (top-left when laser/draw active) */
+    .tool-pill {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 28;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      font-size: 12.5px;
+      color: var(--text);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+    }
+
+    .tool-pill.visible { display: inline-flex; }
+
+    .color-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    .color-swatch:hover { transform: scale(1.18); }
+    .color-swatch.selected { border-color: #fff; box-shadow: 0 0 0 2px rgba(242, 215, 156, 0.55); }
+
+    .mini-chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(214, 178, 109, 0.3);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--gold-bright);
+      font-size: 11.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mini-chip:hover { background: rgba(214, 178, 109, 0.18); }
+
+    /* ============ TELEMETRY PANEL (I KEY) ============ */
+    .telemetry {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 276px;
+      z-index: 32;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(16, 9, 11, 0.9);
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(16px);
+      font-size: 12px;
+      color: var(--text);
+      opacity: 0;
+      transform: translateY(-10px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .telemetry.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .tele-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(214, 178, 109, 0.18);
+    }
+
+    .tele-title {
+      color: var(--gold-bright);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tele-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.9);
+    }
+
+    .tele-fps-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .tele-fps-num {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--gold-bright);
+      line-height: 1;
+    }
+
+    .tele-fps-unit {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 3px;
+    }
+
+    #fpsGraph {
+      width: 152px;
+      height: 34px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(214, 178, 109, 0.14);
+    }
+
+    .tele-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      row-gap: 6px;
+      column-gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tele-k { color: var(--muted); }
+    .tele-v { color: var(--text); text-align: right; font-weight: 500; }
+
+    /* ============ FLOATING GLASS HUD DOCK ============ */
     .hud {
       position: fixed;
       left: 50%;
       bottom: 18px;
       transform: translateX(-50%);
-      z-index: 20;
+      z-index: 26;
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 14px;
+      gap: 8px;
+      padding: 7px 12px;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.52);
-      backdrop-filter: blur(12px);
-      transition: opacity 0.3s ease, transform 0.3s ease;
-      max-width: calc(100vw - 32px);
+      box-shadow: 0 16px 46px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      transition: opacity 0.32s ease, transform 0.32s ease;
+      max-width: calc(100vw - 24px);
     }
 
     body.hud-hidden .hud {
       opacity: 0;
-      transform: translate(-50%, 16px);
+      transform: translate(-50%, 18px);
       pointer-events: none;
     }
 
     .hud-btn {
       height: 34px;
-      padding: 0 12px;
+      padding: 0 11px;
       border-radius: 999px;
-      border: 1px solid rgba(212, 175, 106, 0.22);
+      border: 1px solid rgba(214, 178, 109, 0.18);
       background: rgba(255, 255, 255, 0.04);
       color: var(--text);
-      font-size: 13px;
+      font-size: 12.5px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       white-space: nowrap;
-      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
     }
 
     .hud-btn:hover:not(:disabled) {
-      background: rgba(212, 175, 106, 0.16);
-      border-color: rgba(212, 175, 106, 0.55);
+      background: rgba(214, 178, 109, 0.16);
+      border-color: rgba(214, 178, 109, 0.56);
       color: var(--gold-bright);
     }
 
+    .hud-btn.active {
+      background: rgba(148, 31, 39, 0.85);
+      border-color: var(--gold-bright);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(168, 34, 42, 0.45);
+    }
+
     .hud-btn:disabled {
-      opacity: 0.35;
+      opacity: 0.32;
       cursor: not-allowed;
     }
 
@@ -287,47 +643,132 @@
       width: 34px;
       padding: 0;
       justify-content: center;
-      font-size: 15px;
+    }
+
+    .hud-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
     }
 
     .page-indicator {
       font-variant-numeric: tabular-nums;
       font-size: 13px;
+      font-weight: 600;
       color: var(--gold-bright);
-      min-width: 58px;
+      min-width: 54px;
       text-align: center;
       letter-spacing: 0.04em;
     }
 
-    .progress-wrap {
-      width: 180px;
-      height: 18px;
+    /* Interactive Chapter Scrubber with Hover Preview */
+    .scrubber-wrap {
+      position: relative;
+      width: 210px;
+      height: 26px;
       display: flex;
       align-items: center;
       cursor: pointer;
     }
 
-    .progress-track {
+    .scrubber-track {
       position: relative;
       width: 100%;
-      height: 5px;
+      height: 6px;
       border-radius: 999px;
-      background: rgba(245, 239, 230, 0.16);
-      overflow: hidden;
+      background: rgba(246, 240, 231, 0.15);
+      overflow: visible;
     }
 
-    .progress-fill {
+    .scrubber-fill {
       height: 100%;
       width: 6.67%;
-      background: linear-gradient(90deg, #b8333a, var(--gold));
+      background: linear-gradient(90deg, #b8333a, var(--gold-bright));
       border-radius: 999px;
-      transition: width 0.2s ease;
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    .scrubber-fill::after {
+      content: "";
+      position: absolute;
+      right: -4px;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gold-bright);
+      transform: translateY(-50%);
+      box-shadow: 0 0 10px rgba(242, 215, 156, 0.85);
+    }
+
+    .chapter-tick {
+      position: absolute;
+      top: -2px;
+      width: 2px;
+      height: 10px;
+      background: rgba(12, 6, 7, 0.85);
+      pointer-events: none;
+    }
+
+    .scrubber-preview {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      width: 212px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+
+    .scrubber-preview.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .scrubber-preview img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      background: #100809;
+    }
+
+    .scrubber-preview-meta {
+      padding: 7px 10px;
+      font-size: 11.5px;
+      line-height: 1.35;
+    }
+
+    .scrubber-preview-ch {
+      color: var(--gold-bright);
+      font-size: 10.5px;
+      margin-bottom: 2px;
+    }
+
+    .scrubber-preview-title {
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .hud-divider {
       width: 1px;
       height: 18px;
-      background: rgba(212, 175, 106, 0.22);
+      background: rgba(214, 178, 109, 0.22);
+      flex-shrink: 0;
     }
 
     .video-status {
@@ -337,16 +778,16 @@
       align-items: center;
       gap: 6px;
       padding: 0 10px;
-      height: 30px;
+      height: 32px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.09);
       cursor: pointer;
       white-space: nowrap;
     }
 
     .video-status:hover {
-      border-color: rgba(212, 175, 106, 0.4);
+      border-color: rgba(214, 178, 109, 0.45);
       color: var(--text);
     }
 
@@ -358,59 +799,78 @@
       flex-shrink: 0;
     }
 
-    .status-dot.loading {
-      background: #e5b75a;
-      box-shadow: 0 0 8px rgba(229, 183, 90, 0.8);
-    }
+    .status-dot.loading { background: #e5b75a; box-shadow: 0 0 8px rgba(229, 183, 90, 0.85); }
+    .status-dot.ready   { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.8); }
+    .status-dot.error   { background: #f87171; }
 
-    .status-dot.ready {
-      background: #4ade80;
-      box-shadow: 0 0 8px rgba(74, 222, 128, 0.75);
-    }
-
-    .status-dot.error {
-      background: #f87171;
-    }
-
-    /* Outline / Thumbnail Drawer */
-    .drawer-backdrop {
+    /* ============ BLACKOUT SCREEN (B KEY) ============ */
+    .blackout {
       position: fixed;
       inset: 0;
-      z-index: 30;
-      background: rgba(8, 4, 4, 0.76);
-      backdrop-filter: blur(8px);
+      z-index: 60;
+      background: #050304;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+      cursor: pointer;
+    }
+
+    .blackout.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .blackout-hint {
+      color: rgba(242, 215, 156, 0.28);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+    }
+
+    /* ============ DRAWER & SHORTCUT MODAL ============ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(7, 4, 4, 0.78);
+      backdrop-filter: blur(10px);
       opacity: 0;
       visibility: hidden;
       transition: opacity 0.22s ease, visibility 0.22s ease;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 32px;
+      padding: 28px;
     }
 
-    .drawer-backdrop.open {
+    .modal-backdrop.open {
       opacity: 1;
       visibility: visible;
     }
 
     .drawer {
-      width: min(1160px, 100%);
-      max-height: min(86vh, 840px);
-      background: var(--surface-solid);
+      width: min(1180px, 100%);
+      max-height: min(88vh, 860px);
+      background: var(--surface-strong);
       border: 1px solid var(--border);
       border-radius: 16px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.78);
     }
 
     .drawer-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 16px 22px;
-      border-bottom: 1px solid rgba(212, 175, 106, 0.18);
+      padding: 15px 22px;
+      border-bottom: 1px solid rgba(214, 178, 109, 0.18);
+      gap: 12px;
     }
 
     .drawer-title {
@@ -420,41 +880,41 @@
       letter-spacing: 0.03em;
     }
 
-    .drawer-hint {
-      font-size: 12px;
-      color: var(--muted);
-      margin-left: 12px;
-      font-weight: 400;
+    .chapter-filters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .drawer-grid {
-      padding: 20px 22px 24px;
+      padding: 18px 22px 24px;
       overflow-y: auto;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
       gap: 16px;
     }
 
     .thumb-card {
       border-radius: 10px;
       overflow: hidden;
-      border: 1px solid rgba(212, 175, 106, 0.16);
+      border: 1px solid rgba(214, 178, 109, 0.16);
       background: rgba(255, 255, 255, 0.03);
       cursor: pointer;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
       text-align: left;
       color: inherit;
       padding: 0;
     }
 
     .thumb-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(212, 175, 106, 0.58);
+      transform: translateY(-3px);
+      border-color: rgba(214, 178, 109, 0.62);
     }
 
     .thumb-card.active {
       border-color: var(--gold-bright);
-      box-shadow: 0 0 0 2px rgba(212, 175, 106, 0.32);
+      box-shadow: 0 0 0 2px rgba(214, 178, 109, 0.34);
     }
 
     .thumb-img-wrap {
@@ -478,8 +938,8 @@
       left: 8px;
       padding: 2px 7px;
       border-radius: 6px;
-      background: rgba(18, 9, 10, 0.82);
-      border: 1px solid rgba(212, 175, 106, 0.4);
+      background: rgba(16, 8, 9, 0.84);
+      border: 1px solid rgba(214, 178, 109, 0.42);
       color: var(--gold-bright);
       font-size: 11px;
       font-variant-numeric: tabular-nums;
@@ -491,7 +951,7 @@
       right: 8px;
       padding: 2px 7px;
       border-radius: 6px;
-      background: rgba(143, 29, 36, 0.92);
+      background: rgba(148, 31, 39, 0.92);
       color: #fff;
       font-size: 11px;
     }
@@ -506,20 +966,185 @@
       text-overflow: ellipsis;
     }
 
-    /* Subtle top progress hairline even when HUD is hidden */
-    .top-hairline {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 2px;
-      width: 6.67%;
-      background: linear-gradient(90deg, #b8333a, var(--gold));
-      z-index: 25;
-      transition: width 0.2s ease;
-      pointer-events: none;
+    /* Shortcuts Card */
+    .help-card {
+      width: min(640px, 100%);
+      background: var(--surface-strong);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 22px 26px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78);
     }
 
-    /* Screen-reader / search engine semantic outline */
+    .help-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 24px;
+      margin-top: 16px;
+    }
+
+    .help-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(214, 178, 109, 0.12);
+      font-size: 13px;
+    }
+
+    .kbd {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(214, 178, 109, 0.34);
+      color: var(--gold-bright);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    /* ============ PRESENTER VIEW MODE (?mode=presenter) ============ */
+    body.presenter-mode {
+      background: #10090b;
+      overflow: hidden;
+    }
+
+    .presenter-app {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      flex-direction: column;
+      padding: 16px 20px;
+      gap: 14px;
+    }
+
+    body.presenter-mode .presenter-app { display: flex; }
+    body.presenter-mode .ambient-layer,
+    body.presenter-mode .viewport,
+    body.presenter-mode .hud,
+    body.presenter-mode .top-hairline,
+    body.presenter-mode .telemetry,
+    body.presenter-mode .tool-pill { display: none !important; }
+
+    .p-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(24, 13, 15, 0.92);
+      border: 1px solid var(--border);
+    }
+
+    .p-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      color: var(--gold-bright);
+    }
+
+    .p-timer-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .p-timer {
+      font-size: 24px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.04em;
+    }
+
+    .p-clock {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .p-main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+    }
+
+    .p-card {
+      background: rgba(22, 12, 14, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .p-card-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--gold-bright);
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+
+    .p-preview-box {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #090506;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .p-preview-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .p-right {
+      display: grid;
+      grid-template-rows: 0.92fr 1.08fr;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .p-notes-list {
+      flex: 1;
+      overflow-y: auto;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .p-notes-list li {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 3px solid var(--gold);
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .p-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(24, 13, 15, 0.92);
+      border: 1px solid var(--border);
+    }
+
     .sr-only {
       position: absolute;
       width: 1px;
@@ -535,134 +1160,641 @@
 </head>
 <body>
   <div class="top-hairline" id="topHairline"></div>
+  <div class="toast" id="toast"></div>
 
+  <!-- Ambient cinema backdrop + slow gold dust particles -->
+  <div class="ambient-layer">
+    <div class="ambient-glow" id="ambientGlow"></div>
+    <canvas id="particleCanvas"></canvas>
+  </div>
+
+  <!-- Active drawing/laser tool indicator -->
+  <div class="tool-pill" id="toolPill">
+    <span id="toolPillLabel">激光笔模式</span>
+    <span id="drawColors" style="display:none;align-items:center;gap:6px;">
+      <button class="color-swatch selected" data-color="#f2d79c" style="background:#f2d79c" title="鎏金色"></button>
+      <button class="color-swatch" data-color="#ef4444" style="background:#ef4444" title="朱砂红"></button>
+      <button class="color-swatch" data-color="#38bdf8" style="background:#38bdf8" title="科技蓝"></button>
+    </span>
+    <button class="mini-chip" id="btnUndoStroke" style="display:none">撤销</button>
+    <button class="mini-chip" id="btnClearStrokes" style="display:none">清屏 (C)</button>
+    <button class="mini-chip" id="btnExitTool">退出 (Esc)</button>
+  </div>
+
+  <!-- Live Engineering Telemetry Overlay (I Key) -->
+  <aside class="telemetry" id="telemetryPanel" aria-label="引擎性能遥测面板">
+    <div class="tele-head">
+      <span class="tele-title"><span class="tele-live-dot"></span>引擎状态遥测</span>
+      <button class="mini-chip" id="btnCloseTele">关闭</button>
+    </div>
+    <div class="tele-fps-row">
+      <div><span class="tele-fps-num" id="teleFps">60</span><span class="tele-fps-unit">FPS</span></div>
+      <canvas id="fpsGraph" width="152" height="34"></canvas>
+    </div>
+    <div class="tele-grid">
+      <span class="tele-k">切页动效</span><span class="tele-v" id="teleEffect">纵深视差</span>
+      <span class="tele-k">幻灯片缓存</span><span class="tele-v" id="teleImgCache">0 / 15</span>
+      <span class="tele-k">视频缓冲</span><span class="tele-v" id="teleVidBuf">待缓冲</span>
+      <span class="tele-k">网络链路</span><span class="tele-v" id="teleNet">本地 / 未知</span>
+      <span class="tele-k">双屏同步</span><span class="tele-v" id="teleSync">待机</span>
+      <span class="tele-k">当前页批注</span><span class="tele-v" id="teleStrokes">0 笔</span>
+    </div>
+  </aside>
+
+  <!-- Main Stage -->
   <main class="viewport" id="viewport">
-    <div class="stage-wrap" id="stage" aria-label="演示文稿画布">
-      <!-- Slides injected by script -->
-      <div class="edge-nav prev" id="edgePrev" title="上一页 (←)">
-        <div class="edge-arrow">&#8249;</div>
-      </div>
-      <div class="edge-nav next" id="edgeNext" title="下一页 (→)">
-        <div class="edge-arrow">&#8250;</div>
+    <div class="stage-shell" id="stageShell">
+      <div class="stage-wrap" id="stage" aria-label="演示文稿画布">
+        <!-- Slides injected here -->
+        <div class="gold-sweep" id="goldSweep"></div>
+        <canvas id="fxCanvas"></canvas>
+        <div class="loupe" id="loupe"><span class="loupe-tag">2.3× HD</span></div>
+
+        <div class="edge-nav prev" id="edgePrev" title="上一页 (←)">
+          <div class="edge-arrow">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          </div>
+        </div>
+        <div class="edge-nav next" id="edgeNext" title="下一页 (→)">
+          <div class="edge-arrow">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" fill="none" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+          </div>
+        </div>
       </div>
     </div>
   </main>
 
+  <!-- Bottom Floating Glass HUD -->
   <nav class="hud" id="hud" aria-label="演示控制栏">
-    <button class="hud-btn icon-only" id="btnPrev" title="上一页 (← / ↑)">&#8592;</button>
+    <button class="hud-btn icon-only" id="btnPrev" title="上一页 (← / ↑)">
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
     <span class="page-indicator" id="pageIndicator">01 / 15</span>
-    <button class="hud-btn icon-only" id="btnNext" title="下一页 (→ / ↓ / 空格)">&#8594;</button>
+    <button class="hud-btn icon-only" id="btnNext" title="下一页 (→ / ↓ / 空格)">
+      <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
 
-    <div class="progress-wrap" id="progressWrap" title="点击跳转页面">
-      <div class="progress-track">
-        <div class="progress-fill" id="progressFill"></div>
+    <div class="scrubber-wrap" id="scrubberWrap">
+      <div class="scrubber-track" id="scrubberTrack">
+        <div class="scrubber-fill" id="progressFill"></div>
+      </div>
+      <div class="scrubber-preview" id="scrubberPreview">
+        <img id="scrubberImg" alt="页面预览" />
+        <div class="scrubber-preview-meta">
+          <div class="scrubber-preview-ch" id="scrubberCh"></div>
+          <div class="scrubber-preview-title" id="scrubberTitle"></div>
+        </div>
       </div>
     </div>
 
     <div class="hud-divider"></div>
 
-    <button class="hud-btn" id="btnOutline" title="打开目录总览 (G)">目录</button>
-    <button class="hud-btn" id="btnFullscreen" title="切换全屏 (F)">全屏</button>
+    <button class="hud-btn" id="btnEffect" title="切换切页动效 (T)">
+      <svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7z"/></svg>
+      <span id="effectLabel">纵深</span>
+    </button>
+
+    <button class="hud-btn icon-only" id="btnLaser" title="激光笔 (L)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    </button>
+
+    <button class="hud-btn icon-only" id="btnDraw" title="批注画笔 (D)">
+      <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+    </button>
+
+    <button class="hud-btn" id="btnOutline" title="15页缩略图目录 (G)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      目录
+    </button>
+
+    <button class="hud-btn" id="btnPresenter" title="打开双屏演讲者视图 (P)">
+      <svg viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="10" rx="1.5"/><rect x="17" y="4" width="5" height="10" rx="1"/><path d="M6 20h12M12 14v6"/></svg>
+      演讲者
+    </button>
+
+    <button class="hud-btn icon-only" id="btnTelemetry" title="实时性能与缓存遥测 (I)">
+      <svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+    </button>
+
+    <button class="hud-btn icon-only" id="btnHelp" title="快捷键速查 (?)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>
+    </button>
+
+    <button class="hud-btn icon-only" id="btnFullscreen" title="全屏演示 (F)">
+      <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+    </button>
 
     <div class="hud-divider"></div>
 
-    <button class="video-status" id="videoStatusBtn" title="点击立即后台缓冲第13页视频，防止网络波动卡顿">
+    <button class="video-status" id="videoStatusBtn" title="点击跳转至第13页视频或重新缓冲">
       <span class="status-dot" id="videoDot"></span>
       <span id="videoStatusText">视频待缓冲</span>
     </button>
   </nav>
 
-  <div class="drawer-backdrop" id="drawerBackdrop" role="dialog" aria-modal="true" aria-label="幻灯片目录">
+  <!-- Blackout Screen -->
+  <div class="blackout" id="blackout" title="按 B 键或点击恢复演示">
+    <div class="blackout-hint">演示已暂停 · 按 B 键或点击屏幕恢复</div>
+  </div>
+
+  <!-- Outline Drawer -->
+  <div class="modal-backdrop" id="drawerBackdrop" role="dialog" aria-modal="true" aria-label="幻灯片目录">
     <div class="drawer">
       <div class="drawer-header">
-        <div>
-          <span class="drawer-title">幻灯片目录（共 15 页）</span>
-          <span class="drawer-hint">快捷键：← → 翻页 · 空格 下一页/视频播放 · G 目录 · F 全屏</span>
-        </div>
+        <span class="drawer-title">幻灯片全景目录（共 15 页）</span>
+        <div class="chapter-filters" id="chapterFilters"></div>
         <button class="hud-btn" id="btnCloseDrawer">关闭 (Esc)</button>
       </div>
       <div class="drawer-grid" id="drawerGrid"></div>
     </div>
   </div>
 
-  <!-- Semantic text for search engines and accessibility -->
+  <!-- Shortcuts Modal -->
+  <div class="modal-backdrop" id="helpBackdrop" role="dialog" aria-modal="true" aria-label="快捷键与交互说明">
+    <div class="help-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span class="drawer-title">高级演示快捷键一览</span>
+        <button class="hud-btn" id="btnCloseHelp">关闭 (Esc)</button>
+      </div>
+      <div class="help-grid">
+        <div class="help-row"><span>上一页 / 下一页</span><span class="kbd">← / → / 滚轮</span></div>
+        <div class="help-row"><span>翻页 / 视频播停</span><span class="kbd">Space</span></div>
+        <div class="help-row"><span>切换切页动效（4种）</span><span class="kbd">T</span></div>
+        <div class="help-row"><span>红金激光笔</span><span class="kbd">L</span></div>
+        <div class="help-row"><span>实时批注画笔</span><span class="kbd">D</span></div>
+        <div class="help-row"><span>撤销 / 清空批注</span><span class="kbd">Ctrl+Z / C</span></div>
+        <div class="help-row"><span>局部高清放大镜</span><span class="kbd">按住 Z</span></div>
+        <div class="help-row"><span>双屏演讲者视图</span><span class="kbd">P</span></div>
+        <div class="help-row"><span>全景缩略图目录</span><span class="kbd">G</span></div>
+        <div class="help-row"><span>黑屏专注暂停</span><span class="kbd">B</span></div>
+        <div class="help-row"><span>实时性能遥测</span><span class="kbd">I</span></div>
+        <div class="help-row"><span>切换全屏演示</span><span class="kbd">F</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dual-Screen Presenter Console (?mode=presenter) -->
+  <div class="presenter-app" id="presenterApp">
+    <header class="p-topbar">
+      <div class="p-brand">
+        <span class="tele-live-dot" id="pSyncDot"></span>
+        <span>演讲者双屏控制台 · 第十七章《全面从严治党》</span>
+        <span class="mini-chip" id="pSyncBadge">已连接主屏</span>
+      </div>
+      <div class="p-timer-group">
+        <span class="p-timer" id="pTimer">00:00</span>
+        <button class="hud-btn" id="pBtnTimerToggle">暂停计时</button>
+        <button class="hud-btn" id="pBtnTimerReset">清零</button>
+        <span class="p-clock" id="pClock"></span>
+      </div>
+    </header>
+
+    <section class="p-main">
+      <div class="p-card">
+        <div class="p-card-label">
+          <span id="pCurrentLabel">当前展示 · 01 / 15</span>
+          <span id="pCurrentChapter"></span>
+        </div>
+        <div class="p-preview-box">
+          <img id="pCurrentImg" alt="当前幻灯片" />
+        </div>
+      </div>
+
+      <div class="p-right">
+        <div class="p-card">
+          <div class="p-card-label">
+            <span id="pNextLabel">下一页预览</span>
+          </div>
+          <div class="p-preview-box">
+            <img id="pNextImg" alt="下一页幻灯片" />
+          </div>
+        </div>
+
+        <div class="p-card">
+          <div class="p-card-label">
+            <span>本页汇报要点提纲</span>
+          </div>
+          <ul class="p-notes-list" id="pNotesList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="p-controls">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="hud-btn" id="pBtnPrev">← 上一页</button>
+        <button class="hud-btn" id="pBtnNext">下一页 →</button>
+        <button class="hud-btn" id="pBtnEffect">切换主屏动效 (T)</button>
+        <button class="hud-btn" id="pBtnBlackout">主屏黑屏 (B)</button>
+        <button class="hud-btn" id="pBtnVideoToggle" style="display:none">播放 / 暂停第13页视频</button>
+      </div>
+      <span style="font-size:12px;color:var(--muted);">操作此窗口将毫秒级同步控制主投影画面</span>
+    </footer>
+  </div>
+
+  <!-- Semantic text for search engines -->
   <section class="sr-only">
     <h1>习近平新时代中国特色社会主义思想概论 · 第十七章 全面从严治党 课堂学习成果分享</h1>
     <p>汇报人：韦安鸿；PPT制作：梁宇轩、唐绍文；资料查找：陈佳豪、陶浩诺。</p>
-    <ol>
-      <li>全面从严治党：新时代党的建设的鲜明主题</li>
-      <li>学习地图：从四个问题读懂第十七章</li>
-      <li>打铁必须自身硬：为什么必须管党治党</li>
-      <li>科学内涵：“全面”“从严”“治”</li>
-      <li>以政治建设为统领的“5+2”布局</li>
-      <li>案例一（政治建设）：秦岭之问——批示之后，落实了吗？</li>
-      <li>铸魂与强基：思想上“铸魂”，组织上“强基”</li>
-      <li>案例二（作风建设）：7瓶白酒，喝掉的是纪律与民心</li>
-      <li>纪律与制度：让铁纪“长牙”、制度“生威”</li>
-      <li>案例三（反腐败）：反腐败是最彻底的自我革命</li>
-      <li>自我革命：跳出历史周期率的“第二个答案”</li>
-      <li>大党独有难题：六个“如何始终”</li>
-      <li>视频学习：影像里的自我革命（新华社《永远吹冲锋号》节选）</li>
-      <li>学习成果：从“听故事”到“见自己”</li>
-      <li>结语：赶考永远在路上</li>
-    </ol>
   </section>
 
   <script>
     (function () {
       const SLIDES = [
-        { num: 1,  title: '封面 · 全面从严治党', file: 'assets/slides/slide-01.jpg' },
-        { num: 2,  title: '学习地图 / 从四个问题读懂第十七章', file: 'assets/slides/slide-02.jpg' },
-        { num: 3,  title: '01 为什么 · 打铁必须自身硬', file: 'assets/slides/slide-03.jpg' },
-        { num: 4,  title: '01 科学内涵 · “全面”“从严”“治”', file: 'assets/slides/slide-04.jpg' },
-        { num: 5,  title: '02 怎么抓 · “5+2”总体布局', file: 'assets/slides/slide-05.jpg' },
-        { num: 6,  title: '案例一 · 政治建设：秦岭之问', file: 'assets/slides/slide-06.jpg' },
-        { num: 7,  title: '02 铸魂与强基 · 思想建设与组织建设', file: 'assets/slides/slide-07.jpg' },
-        { num: 8,  title: '案例二 · 作风建设：7 瓶白酒', file: 'assets/slides/slide-08.jpg' },
-        { num: 9,  title: '02 纪律与制度 · 让铁纪“长牙”', file: 'assets/slides/slide-09.jpg' },
-        { num: 10, title: '案例三 · 反腐败是最彻底的自我革命', file: 'assets/slides/slide-10.jpg' },
-        { num: 11, title: '04 自我革命 · 跳出历史周期率', file: 'assets/slides/slide-11.jpg' },
-        { num: 12, title: '04 大党独有难题 · 六个“如何始终”', file: 'assets/slides/slide-12.jpg' },
-        { num: 13, title: '04 视频学习 · 影像里的自我革命', file: 'assets/slides/slide-13.jpg', hasVideo: true },
-        { num: 14, title: '05 学习成果 · 从“听故事”到“见自己”', file: 'assets/slides/slide-14.jpg' },
-        { num: 15, title: '结语 · 赶考永远在路上', file: 'assets/slides/slide-15.jpg' }
+        {
+          num: 1, chapter: '序幕', title: '封面 · 全面从严治党', file: 'assets/slides/slide-01.jpg',
+          rgb: [138, 42, 44],
+          notes: [
+            '开场问候：今天分享《习概》第十七章《全面从严治党》的课堂学习成果。',
+            '点出核心关键词：自我革命、全面从严、长期执政，以及小组成员分工。'
+          ]
+        },
+        {
+          num: 2, chapter: '序幕', title: '学习地图 / 从四个问题读懂第十七章', file: 'assets/slides/slide-02.jpg',
+          rgb: [188, 152, 92],
+          notes: [
+            '整体框架总览：围绕“一条主线（以党的自我革命引领社会革命）”展开四个递进问题。',
+            '预告汇报脉络：为什么管党治党 → 怎么抓总体布局 → 典型案例警示 → 自我革命与个人收获。'
+          ]
+        },
+        {
+          num: 3, chapter: '01 为什么', title: '01 为什么 · 打铁必须自身硬', file: 'assets/slides/slide-03.jpg',
+          rgb: [192, 156, 98],
+          notes: [
+            '核心论断：“办好中国的事情，关键在党，关键在党要管党、全面从严治党。”',
+            '结合世情（百年未有之大变局）、国情（民族复兴关键期）与党情说明时代紧迫性。'
+          ]
+        },
+        {
+          num: 4, chapter: '01 为什么', title: '01 科学内涵 · “全面”“从严”“治”', file: 'assets/slides/slide-04.jpg',
+          rgb: [176, 134, 96],
+          notes: [
+            '拆解四个层次：核心是加强党的领导，基础在全面，关键在严，要害在治。',
+            '强调“全面”是内容全涵盖、对象全覆盖、责任全链条、制度全贯通。'
+          ]
+        },
+        {
+          num: 5, chapter: '02 怎么抓', title: '02 怎么抓 · 以政治建设为统领的“5+2”布局', file: 'assets/slides/slide-05.jpg',
+          rgb: [174, 130, 94],
+          notes: [
+            '重点讲解新时代党的建设总体布局：政治建设为统领，统筹思想、组织、作风、纪律建设，把制度建设贯穿其中，深入推进反腐败斗争。',
+            '引出接下来三个真实典型案例，分别对应政治、作风、反腐败。'
+          ]
+        },
+        {
+          num: 6, chapter: '02 怎么抓', title: '案例一 · 政治建设：秦岭之问', file: 'assets/slides/slide-06.jpg',
+          rgb: [168, 126, 98],
+          notes: [
+            '案例切入：2014–2018年多次批示却层层空转，2018年中央派出专项整治组彻底拆除 1194 栋违建别墅。',
+            '（可按住 Z 键用放大镜聚焦关键数据）点题：政治建设绝非空话，落实“两个维护”必须见行动。'
+          ]
+        },
+        {
+          num: 7, chapter: '02 怎么抓', title: '02 铸魂与强基 · 思想建设与组织建设', file: 'assets/slides/slide-07.jpg',
+          rgb: [186, 150, 94],
+          notes: [
+            '思想建设是基础性建设：理想信念是精神上的“钙”，拧紧世界观、人生观、价值观“总开关”。',
+            '组织建设强基固本：严密组织体系，让基层党组织成为坚强战斗堡垒。'
+          ]
+        },
+        {
+          num: 8, chapter: '02 怎么抓', title: '案例二 · 作风建设：7 瓶白酒', file: 'assets/slides/slide-08.jpg',
+          rgb: [92, 42, 36],
+          notes: [
+            '视觉反差页（暗黑警示风）：6 名党员领导干部、7 瓶白酒、1 人死亡——青海违规聚餐饮酒致人死亡事件。',
+            '强调作风问题无小事，中央八项规定是长期有效的铁规矩、硬杠杠。'
+          ]
+        },
+        {
+          num: 9, chapter: '02 怎么抓', title: '02 纪律与制度 · 让铁纪“长牙”', file: 'assets/slides/slide-09.jpg',
+          rgb: [176, 144, 96],
+          notes: [
+            '聚焦新修订《中国共产党纪律处分条例》（158 条），2024 年 1 月正式施行。',
+            '强调把权力关进制度的笼子里，使纪律真正成为带电的高压线。'
+          ]
+        },
+        {
+          num: 10, chapter: '02 怎么抓', title: '案例三 · 反腐败是最彻底的自我革命', file: 'assets/slides/slide-10.jpg',
+          rgb: [112, 118, 134],
+          notes: [
+            '赖小民案：受贿 17.88 亿余元且绝大多数发生在十八大之后，被依法判处死刑。',
+            '点出反腐败零容忍、无禁区、全覆盖，一体推进“不敢腐、不能腐、不想腐”。'
+          ]
+        },
+        {
+          num: 11, chapter: '04 自我革命', title: '04 自我革命 · 跳出历史周期率', file: 'assets/slides/slide-11.jpg',
+          rgb: [178, 128, 96],
+          notes: [
+            '历史纵深对比：1945 年延安窑洞对给出第一个答案“让人民监督政府”；新时代给出第二个答案“自我革命”。',
+            '内外结合：外靠发展人民民主、接受人民监督，内靠全面从严治党、推进自我革命。'
+          ]
+        },
+        {
+          num: 12, chapter: '04 自我革命', title: '04 大党独有难题 · 六个“如何始终”', file: 'assets/slides/slide-12.jpg',
+          rgb: [188, 150, 96],
+          notes: [
+            '梳理百年大党面临的六个“如何始终”，保持解决大党独有难题的清醒和坚定。',
+            '过渡到下一页视频学习：看看镜头里的自我革命实践。'
+          ]
+        },
+        {
+          num: 13, chapter: '04 自我革命', title: '04 视频学习 · 影像里的自我革命', file: 'assets/slides/slide-13.jpg',
+          rgb: [148, 86, 86], hasVideo: true,
+          notes: [
+            '播放新华社微视频《永远吹冲锋号》节选（00:00–01:35，按空格即可播停）。',
+            '引导同学结合右侧“观看提示”思考：新时代为什么必须“勇于自我革命”？'
+          ]
+        },
+        {
+          num: 14, chapter: '05 结语', title: '05 学习成果 · 从“听故事”到“见自己”', file: 'assets/slides/slide-14.jpg',
+          rgb: [178, 128, 96],
+          notes: [
+            '落脚青年自身：分享三点转变——认识之变、方法之变、行动之变。',
+            '结合大学生实际：守住学术诚信、学生工作与廉洁修身底线。'
+          ]
+        },
+        {
+          num: 15, chapter: '05 结语', title: '结语 · 赶考永远在路上', file: 'assets/slides/slide-15.jpg',
+          rgb: [142, 34, 38],
+          notes: [
+            '收束升华：“全面从严治党永远在路上，党的自我革命永远在路上。”',
+            '感谢老师与同学聆听，进入提问交流环节。'
+          ]
+        }
       ];
 
-      const VIDEO_SLIDE_INDEX = 12; // 0-based index for Slide 13
-      const TOTAL = SLIDES.length;
+      const EFFECTS = [
+        { id: 'cinematic', name: '纵深视差', short: '纵深' },
+        { id: 'cube3d',    name: '立体舞台', short: '3D舞台' },
+        { id: 'curtain',   name: '卷轴揭幕', short: '卷轴' },
+        { id: 'dissolve',  name: '柔焦叠化', short: '叠化' }
+      ];
 
+      const CHAPTER_STARTS = [
+        { idx: 0, label: '序幕' },
+        { idx: 2, label: '01 为什么' },
+        { idx: 4, label: '02 怎么抓' },
+        { idx: 10, label: '04 自我革命' },
+        { idx: 13, label: '05 结语' }
+      ];
+
+      const VIDEO_SLIDE_INDEX = 12;
+      const TOTAL = SLIDES.length;
+      const IS_PRESENTER = new URLSearchParams(location.search).get('mode') === 'presenter';
+
+      // BroadcastChannel + postMessage dual sync (works both online HTTPS and offline file://)
+      let channel = null;
+      try {
+        if ('BroadcastChannel' in window) channel = new BroadcastChannel('ppt-sync-ch17');
+      } catch (_) {}
+
+      function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+      /* ================================================================
+         PRESENTER VIEW MODE (?mode=presenter)
+         ================================================================ */
+      if (IS_PRESENTER) {
+        document.body.classList.add('presenter-mode');
+        document.title = '演讲者控制台 · 全面从严治党';
+
+        const pCurrentImg = document.getElementById('pCurrentImg');
+        const pNextImg = document.getElementById('pNextImg');
+        const pCurrentLabel = document.getElementById('pCurrentLabel');
+        const pCurrentChapter = document.getElementById('pCurrentChapter');
+        const pNextLabel = document.getElementById('pNextLabel');
+        const pNotesList = document.getElementById('pNotesList');
+        const pBtnPrev = document.getElementById('pBtnPrev');
+        const pBtnNext = document.getElementById('pBtnNext');
+        const pBtnEffect = document.getElementById('pBtnEffect');
+        const pBtnBlackout = document.getElementById('pBtnBlackout');
+        const pBtnVideoToggle = document.getElementById('pBtnVideoToggle');
+        const pTimer = document.getElementById('pTimer');
+        const pClock = document.getElementById('pClock');
+        const pBtnTimerToggle = document.getElementById('pBtnTimerToggle');
+        const pBtnTimerReset = document.getElementById('pBtnTimerReset');
+
+        let pIdx = 0;
+        let elapsedSec = 0;
+        let timerRunning = true;
+
+        function sendToMain(msg) {
+          if (channel) channel.postMessage(msg);
+          try { if (window.opener && !window.opener.closed) window.opener.postMessage(msg, '*'); } catch (_) {}
+        }
+
+        function renderPresenter(idx) {
+          pIdx = Math.max(0, Math.min(TOTAL - 1, idx));
+          const cur = SLIDES[pIdx];
+          const nxt = SLIDES[pIdx + 1];
+
+          pCurrentImg.src = cur.file;
+          pCurrentLabel.textContent = '当前展示 · ' + pad2(cur.num) + ' / ' + pad2(TOTAL) + ' · ' + cur.title;
+          pCurrentChapter.textContent = cur.chapter;
+
+          if (nxt) {
+            pNextImg.style.display = 'block';
+            pNextImg.src = nxt.file;
+            pNextLabel.textContent = '下一页预览 · ' + pad2(nxt.num) + ' · ' + nxt.title + (nxt.hasVideo ? ' [含视频]' : '');
+          } else {
+            pNextImg.style.display = 'none';
+            pNextLabel.textContent = '已是最后一页';
+          }
+
+          pNotesList.innerHTML = '';
+          cur.notes.forEach((line) => {
+            const li = document.createElement('li');
+            li.textContent = line;
+            pNotesList.appendChild(li);
+          });
+
+          pBtnPrev.disabled = pIdx === 0;
+          pBtnNext.disabled = pIdx === TOTAL - 1;
+          pBtnVideoToggle.style.display = pIdx === VIDEO_SLIDE_INDEX ? 'inline-flex' : 'none';
+        }
+
+        function handleIncoming(msg) {
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'slide-sync') renderPresenter(msg.index);
+        }
+
+        if (channel) channel.onmessage = (e) => handleIncoming(e.data);
+        window.addEventListener('message', (e) => handleIncoming(e.data));
+
+        pBtnPrev.addEventListener('click', () => { renderPresenter(pIdx - 1); sendToMain({ type: 'cmd-goto', index: pIdx }); });
+        pBtnNext.addEventListener('click', () => { renderPresenter(pIdx + 1); sendToMain({ type: 'cmd-goto', index: pIdx }); });
+        pBtnEffect.addEventListener('click', () => sendToMain({ type: 'cmd-effect' }));
+        pBtnBlackout.addEventListener('click', () => sendToMain({ type: 'cmd-blackout' }));
+        pBtnVideoToggle.addEventListener('click', () => sendToMain({ type: 'cmd-video-toggle' }));
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+            e.preventDefault();
+            if (pIdx < TOTAL - 1) { renderPresenter(pIdx + 1); sendToMain({ type: 'cmd-goto', index: pIdx }); }
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (pIdx > 0) { renderPresenter(pIdx - 1); sendToMain({ type: 'cmd-goto', index: pIdx }); }
+          } else if (e.key.toLowerCase() === 'b') {
+            sendToMain({ type: 'cmd-blackout' });
+          } else if (e.key.toLowerCase() === 't') {
+            sendToMain({ type: 'cmd-effect' });
+          }
+        });
+
+        pBtnTimerToggle.addEventListener('click', () => {
+          timerRunning = !timerRunning;
+          pBtnTimerToggle.textContent = timerRunning ? '暂停计时' : '继续计时';
+        });
+
+        pBtnTimerReset.addEventListener('click', () => {
+          elapsedSec = 0;
+          pTimer.textContent = '00:00';
+        });
+
+        setInterval(() => {
+          const now = new Date();
+          pClock.textContent = pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
+          if (timerRunning) {
+            elapsedSec++;
+            pTimer.textContent = pad2(Math.floor(elapsedSec / 60)) + ':' + pad2(elapsedSec % 60);
+          }
+        }, 1000);
+
+        const initNum = parseInt(location.hash.replace('#', ''), 10);
+        renderPresenter(!isNaN(initNum) && initNum >= 1 && initNum <= TOTAL ? initNum - 1 : 0);
+        sendToMain({ type: 'presenter-ready' });
+        return;
+      }
+
+      /* ================================================================
+         MAIN STAGE PRESENTATION ENGINE
+         ================================================================ */
       const stage = document.getElementById('stage');
+      const goldSweep = document.getElementById('goldSweep');
+      const fxCanvas = document.getElementById('fxCanvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      const particleCanvas = document.getElementById('particleCanvas');
+      const pCtx = particleCanvas.getContext('2d');
+      const loupe = document.getElementById('loupe');
       const edgePrev = document.getElementById('edgePrev');
       const edgeNext = document.getElementById('edgeNext');
       const btnPrev = document.getElementById('btnPrev');
       const btnNext = document.getElementById('btnNext');
+      const btnEffect = document.getElementById('btnEffect');
+      const effectLabel = document.getElementById('effectLabel');
+      const btnLaser = document.getElementById('btnLaser');
+      const btnDraw = document.getElementById('btnDraw');
       const btnOutline = document.getElementById('btnOutline');
+      const btnPresenter = document.getElementById('btnPresenter');
+      const btnTelemetry = document.getElementById('btnTelemetry');
+      const btnHelp = document.getElementById('btnHelp');
       const btnFullscreen = document.getElementById('btnFullscreen');
       const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+      const btnCloseHelp = document.getElementById('btnCloseHelp');
+      const btnCloseTele = document.getElementById('btnCloseTele');
       const pageIndicator = document.getElementById('pageIndicator');
-      const progressWrap = document.getElementById('progressWrap');
+      const scrubberWrap = document.getElementById('scrubberWrap');
+      const scrubberTrack = document.getElementById('scrubberTrack');
       const progressFill = document.getElementById('progressFill');
+      const scrubberPreview = document.getElementById('scrubberPreview');
+      const scrubberImg = document.getElementById('scrubberImg');
+      const scrubberCh = document.getElementById('scrubberCh');
+      const scrubberTitle = document.getElementById('scrubberTitle');
       const topHairline = document.getElementById('topHairline');
       const drawerBackdrop = document.getElementById('drawerBackdrop');
       const drawerGrid = document.getElementById('drawerGrid');
+      const chapterFilters = document.getElementById('chapterFilters');
+      const helpBackdrop = document.getElementById('helpBackdrop');
+      const blackout = document.getElementById('blackout');
+      const telemetryPanel = document.getElementById('telemetryPanel');
+      const toastEl = document.getElementById('toast');
       const videoStatusBtn = document.getElementById('videoStatusBtn');
       const videoDot = document.getElementById('videoDot');
       const videoStatusText = document.getElementById('videoStatusText');
+      const toolPill = document.getElementById('toolPill');
+      const toolPillLabel = document.getElementById('toolPillLabel');
+      const drawColors = document.getElementById('drawColors');
+      const btnUndoStroke = document.getElementById('btnUndoStroke');
+      const btnClearStrokes = document.getElementById('btnClearStrokes');
+      const btnExitTool = document.getElementById('btnExitTool');
+
+      // Telemetry elements
+      const teleFps = document.getElementById('teleFps');
+      const teleEffect = document.getElementById('teleEffect');
+      const teleImgCache = document.getElementById('teleImgCache');
+      const teleVidBuf = document.getElementById('teleVidBuf');
+      const teleNet = document.getElementById('teleNet');
+      const teleSync = document.getElementById('teleSync');
+      const teleStrokes = document.getElementById('teleStrokes');
+      const fpsGraph = document.getElementById('fpsGraph');
+      const fpsCtx = fpsGraph.getContext('2d');
 
       const slideEls = [];
       const thumbEls = [];
+      const loadedImageSet = new Set();
       let currentIndex = 0;
+      let effectIdx = 0;
+      try {
+        const saved = localStorage.getItem('ppt_effect_id');
+        const found = EFFECTS.findIndex((e) => e.id === saved);
+        if (found >= 0) effectIdx = found;
+      } catch (_) {}
+
       let videoEl = null;
       let videoCoverEl = null;
       let videoErrorEl = null;
       let videoPreloadTriggered = false;
+      let presenterWin = null;
       let hudTimer = null;
+      let toastTimer = null;
+      let wheelLock = false;
+      let activeAnimations = [];
 
-      function pad2(n) {
-        return n < 10 ? '0' + n : String(n);
+      // Canvas tool state
+      let toolMode = 'none'; // 'none' | 'laser' | 'draw'
+      let drawColor = '#f2d79c';
+      let isDrawing = false;
+      let activeStroke = null;
+      const strokesBySlide = new Map(); // idx -> [{color, points:[{x,y}]}]
+      const laserTrail = [];
+      let loupeActive = false;
+      let lastPointer = { nx: 0.5, ny: 0.5 };
+
+      function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
       }
 
-      // Build slide DOM nodes
+      // Add chapter dividers on scrubber track
+      CHAPTER_STARTS.slice(1).forEach((ch) => {
+        const tick = document.createElement('span');
+        tick.className = 'chapter-tick';
+        tick.style.left = ((ch.idx / TOTAL) * 100) + '%';
+        scrubberTrack.appendChild(tick);
+      });
+
+      // Build chapter filter chips in outline drawer
+      const allChapters = ['全部', ...CHAPTER_STARTS.map((c) => c.label)];
+      let activeChapterFilter = '全部';
+      allChapters.forEach((chName) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'mini-chip';
+        chip.textContent = chName;
+        if (chName === '全部') chip.style.background = 'rgba(214, 178, 109, 0.28)';
+        chip.addEventListener('click', () => {
+          activeChapterFilter = chName;
+          Array.from(chapterFilters.children).forEach((c) => {
+            c.style.background = c.textContent === chName ? 'rgba(214, 178, 109, 0.28)' : 'rgba(255,255,255,0.05)';
+          });
+          thumbEls.forEach((card, i) => {
+            card.style.display = (chName === '全部' || SLIDES[i].chapter === chName) ? '' : 'none';
+          });
+        });
+        chapterFilters.appendChild(chip);
+      });
+
+      // Build slides & outline cards
       SLIDES.forEach((item, idx) => {
         const section = document.createElement('section');
         section.className = 'slide';
@@ -672,12 +1804,12 @@
         img.className = 'slide-img';
         img.alt = item.title;
         img.decoding = 'async';
-        // Eagerly load first 3 slides, lazy-assign the rest via smart preloader
-        if (idx <= 2) {
-          img.src = item.file;
-        } else {
-          img.dataset.src = item.file;
-        }
+        img.addEventListener('load', () => {
+          loadedImageSet.add(idx);
+          teleImgCache.textContent = loadedImageSet.size + ' / ' + TOTAL;
+        });
+        if (idx <= 2) img.src = item.file;
+        else img.dataset.src = item.file;
         section.appendChild(img);
 
         if (item.hasVideo) {
@@ -695,7 +1827,7 @@
           const cover = document.createElement('div');
           cover.className = 'video-play-cover';
           cover.innerHTML =
-            '<div class="play-circle"><div class="play-triangle"></div></div>' +
+            '<div class="play-ring"><div class="play-triangle"></div></div>' +
             '<div class="play-label">点击播放 · 新华社《永远吹冲锋号》（01:35）</div>';
 
           const errBox = document.createElement('div');
@@ -704,49 +1836,22 @@
             '<div>当前网络加载视频受阻，请点击重试或切换备用访问域名。</div>' +
             '<button class="retry-btn" type="button">重新加载视频</button>';
 
-          cover.addEventListener('click', (e) => {
-            e.stopPropagation();
-            startVideoPlayback();
-          });
-
-          errBox.querySelector('.retry-btn').addEventListener('click', (e) => {
-            e.stopPropagation();
-            retryVideoLoad();
-          });
-
-          video.addEventListener('play', () => {
-            cover.classList.add('hidden');
-            errBox.classList.remove('visible');
-          });
-
-          video.addEventListener('ended', () => {
-            cover.classList.remove('hidden');
-          });
-
-          video.addEventListener('loadstart', () => {
-            if (videoPreloadTriggered) updateVideoBadge('loading', '视频缓冲中…');
-          });
-
-          video.addEventListener('progress', () => {
-            updateBufferProgress();
-          });
-
-          video.addEventListener('canplaythrough', () => {
-            updateVideoBadge('ready', '第13页视频已就绪');
-          });
-
+          cover.addEventListener('click', (e) => { e.stopPropagation(); startVideoPlayback(); });
+          errBox.querySelector('.retry-btn').addEventListener('click', (e) => { e.stopPropagation(); retryVideoLoad(); });
+          video.addEventListener('play', () => { cover.classList.add('hidden'); errBox.classList.remove('visible'); });
+          video.addEventListener('ended', () => { cover.classList.remove('hidden'); });
+          video.addEventListener('loadstart', () => { if (videoPreloadTriggered) updateVideoBadge('loading', '视频缓冲中…'); });
+          video.addEventListener('progress', updateBufferProgress);
+          video.addEventListener('canplaythrough', () => updateVideoBadge('ready', '第13页视频已就绪'));
           video.addEventListener('canplay', () => {
             if (video.readyState >= 3 && videoStatusText.textContent !== '第13页视频已就绪') {
               updateVideoBadge('ready', '视频可流畅播放');
             }
           });
-
           video.addEventListener('error', () => {
             updateVideoBadge('error', '视频加载失败，点此重试');
             errBox.classList.add('visible');
           });
-
-          // Prevent clicks on the video container from flipping slides
           slot.addEventListener('click', (e) => e.stopPropagation());
 
           slot.appendChild(video);
@@ -759,10 +1864,9 @@
           videoErrorEl = errBox;
         }
 
-        stage.insertBefore(section, edgePrev);
+        stage.insertBefore(section, goldSweep);
         slideEls.push(section);
 
-        // Build outline thumbnail card
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'thumb-card';
@@ -773,10 +1877,7 @@
             (item.hasVideo ? '<span class="thumb-video-tag">含视频</span>' : '') +
           '</div>' +
           '<div class="thumb-caption">' + item.title + '</div>';
-        card.addEventListener('click', () => {
-          goToSlide(idx);
-          closeDrawer();
-        });
+        card.addEventListener('click', () => { goToSlide(idx); closeDrawer(); });
         drawerGrid.appendChild(card);
         thumbEls.push(card);
       });
@@ -784,9 +1885,7 @@
       function ensureImageLoaded(idx) {
         if (idx < 0 || idx >= TOTAL) return;
         const img = slideEls[idx].querySelector('.slide-img');
-        if (img && img.dataset.src && !img.src) {
-          img.src = img.dataset.src;
-        }
+        if (img && img.dataset.src && !img.src) img.src = img.dataset.src;
       }
 
       function preloadNeighbors(idx) {
@@ -796,36 +1895,28 @@
         ensureImageLoaded(idx - 1);
       }
 
-      // Gently preload remaining slide images in background so page flips never stall
       function preloadAllSlidesBackground() {
         let i = 0;
         function step() {
-          if (i >= TOTAL) {
-            // Once all 15 lightweight images are loaded, quietly begin buffering video
-            triggerVideoPreload();
-            return;
-          }
-          ensureImageLoaded(i);
-          i++;
-          setTimeout(step, 180);
+          if (i >= TOTAL) { triggerVideoPreload(); return; }
+          ensureImageLoaded(i++);
+          setTimeout(step, 160);
         }
-        setTimeout(step, 600);
+        setTimeout(step, 500);
       }
 
       function updateVideoBadge(state, label) {
         videoDot.className = 'status-dot ' + state;
         videoStatusText.textContent = label;
+        teleVidBuf.textContent = label;
       }
 
       function updateBufferProgress() {
         if (!videoEl || !videoEl.duration || !videoEl.buffered.length) return;
         const end = videoEl.buffered.end(videoEl.buffered.length - 1);
         const pct = Math.min(100, Math.round((end / videoEl.duration) * 100));
-        if (pct >= 98) {
-          updateVideoBadge('ready', '第13页视频已就绪');
-        } else if (pct > 0) {
-          updateVideoBadge('loading', '视频已缓冲 ' + pct + '%');
-        }
+        if (pct >= 98) updateVideoBadge('ready', '第13页视频已就绪');
+        else if (pct > 0) updateVideoBadge('loading', '视频已缓冲 ' + pct + '%');
       }
 
       function triggerVideoPreload() {
@@ -854,33 +1945,151 @@
         videoCoverEl.classList.add('hidden');
         const p = videoEl.play();
         if (p && typeof p.catch === 'function') {
-          p.catch(() => {
-            videoCoverEl.classList.remove('hidden');
-          });
+          p.catch(() => videoCoverEl.classList.remove('hidden'));
         }
       }
 
-      function goToSlide(idx, updateHash = true) {
-        const target = Math.max(0, Math.min(TOTAL - 1, idx));
+      /* ============ GPU TRANSITION ENGINE (Web Animations API) ============ */
+      function cancelActiveTransitions() {
+        activeAnimations.forEach((a) => { try { a.cancel(); } catch (_) {} });
+        activeAnimations = [];
+        slideEls.forEach((el) => {
+          el.classList.remove('animating-in', 'animating-out');
+        });
+      }
 
-        // Pause video automatically when leaving Slide 13
-        if (currentIndex === VIDEO_SLIDE_INDEX && target !== VIDEO_SLIDE_INDEX && videoEl && !videoEl.paused) {
+      function playGoldSweep(dir) {
+        const fromX = dir >= 0 ? '-115%' : '115%';
+        const toX = dir >= 0 ? '115%' : '-115%';
+        const anim = goldSweep.animate([
+          { transform: 'translate3d(' + fromX + ',0,0)', opacity: 0 },
+          { transform: 'translate3d(0%,0,0)', opacity: 0.9, offset: 0.48 },
+          { transform: 'translate3d(' + toX + ',0,0)', opacity: 0 }
+        ], { duration: 640, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+        activeAnimations.push(anim);
+      }
+
+      function runSlideTransition(fromEl, toEl, dir) {
+        cancelActiveTransitions();
+        const mode = EFFECTS[effectIdx].id;
+
+        fromEl.classList.remove('active');
+        fromEl.classList.add('animating-out');
+        toEl.classList.add('animating-in');
+
+        let outFrames, inFrames, duration, easing;
+
+        if (mode === 'cinematic') {
+          duration = 560;
+          easing = 'cubic-bezier(0.16, 1, 0.3, 1)';
+          outFrames = [
+            { transform: 'translate3d(0,0,0) scale(1)', opacity: 1, filter: 'brightness(1) blur(0px)' },
+            { transform: 'translate3d(' + (-5.5 * dir) + '%,0,0) scale(0.93)', opacity: 0, filter: 'brightness(0.55) blur(3px)' }
+          ];
+          inFrames = [
+            { transform: 'translate3d(' + (9 * dir) + '%,0,0) scale(1.045)', opacity: 0, filter: 'brightness(0.88)' },
+            { transform: 'translate3d(0,0,0) scale(1)', opacity: 1, filter: 'brightness(1)' }
+          ];
+          playGoldSweep(dir);
+        } else if (mode === 'cube3d') {
+          duration = 660;
+          easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+          outFrames = [
+            { transform: 'perspective(1800px) translate3d(0,0,0) rotateY(0deg) scale(1)', opacity: 1, filter: 'brightness(1)' },
+            { transform: 'perspective(1800px) translate3d(' + (-26 * dir) + '%,0,-180px) rotateY(' + (-24 * dir) + 'deg) scale(0.9)', opacity: 0, filter: 'brightness(0.45)' }
+          ];
+          inFrames = [
+            { transform: 'perspective(1800px) translate3d(' + (26 * dir) + '%,0,-180px) rotateY(' + (24 * dir) + 'deg) scale(0.9)', opacity: 0, filter: 'brightness(0.65)' },
+            { transform: 'perspective(1800px) translate3d(0,0,0) rotateY(0deg) scale(1)', opacity: 1, filter: 'brightness(1)' }
+          ];
+          playGoldSweep(dir);
+        } else if (mode === 'curtain') {
+          duration = 620;
+          easing = 'cubic-bezier(0.25, 1, 0.35, 1)';
+          outFrames = [
+            { transform: 'translate3d(0,0,0) scale(1)', filter: 'brightness(1)', opacity: 1 },
+            { transform: 'translate3d(' + (-2.8 * dir) + '%,0,0) scale(0.975)', filter: 'brightness(0.6)', opacity: 0.4 }
+          ];
+          const startClip = dir >= 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
+          inFrames = [
+            { clipPath: startClip, transform: 'scale(1.02)' },
+            { clipPath: 'inset(0 0 0 0)', transform: 'scale(1)' }
+          ];
+          playGoldSweep(dir);
+        } else {
+          // dissolve
+          duration = 420;
+          easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+          outFrames = [
+            { opacity: 1, transform: 'scale(1)' },
+            { opacity: 0, transform: 'scale(0.985)' }
+          ];
+          inFrames = [
+            { opacity: 0, transform: 'scale(1.02)', filter: 'blur(5px)' },
+            { opacity: 1, transform: 'scale(1)', filter: 'blur(0px)' }
+          ];
+        }
+
+        const outAnim = fromEl.animate(outFrames, { duration, easing, fill: 'forwards' });
+        const inAnim = toEl.animate(inFrames, { duration, easing, fill: 'forwards' });
+        activeAnimations.push(outAnim, inAnim);
+
+        inAnim.onfinish = () => {
+          fromEl.classList.remove('animating-out');
+          toEl.classList.remove('animating-in');
+          toEl.classList.add('active');
+          try { outAnim.cancel(); inAnim.cancel(); } catch (_) {}
+          activeAnimations = [];
+        };
+      }
+
+      function updateAmbientColor(idx) {
+        const [r, g, b] = SLIDES[idx].rgb;
+        document.documentElement.style.setProperty('--ambient-r', r);
+        document.documentElement.style.setProperty('--ambient-g', g);
+        document.documentElement.style.setProperty('--ambient-b', b);
+      }
+
+      function syncPresenter(idx) {
+        const msg = { type: 'slide-sync', index: idx };
+        if (channel) channel.postMessage(msg);
+        try {
+          if (presenterWin && !presenterWin.closed) {
+            presenterWin.postMessage(msg, '*');
+            teleSync.textContent = '已连接双屏';
+          }
+        } catch (_) {}
+      }
+
+      function goToSlide(idx, options = {}) {
+        const { updateHash = true, animate = true, broadcast = true } = options;
+        const target = Math.max(0, Math.min(TOTAL - 1, idx));
+        const prevIdx = currentIndex;
+
+        if (prevIdx === VIDEO_SLIDE_INDEX && target !== VIDEO_SLIDE_INDEX && videoEl && !videoEl.paused) {
           videoEl.pause();
         }
 
-        slideEls[currentIndex].classList.remove('active');
-        thumbEls[currentIndex].classList.remove('active');
+        preloadNeighbors(target);
+        updateAmbientColor(target);
 
-        currentIndex = target;
-        preloadNeighbors(currentIndex);
-
-        slideEls[currentIndex].classList.add('active');
-        thumbEls[currentIndex].classList.add('active');
-
-        // Start buffering video well before reaching Slide 13 (from Slide 9 onward)
-        if (currentIndex >= 8) {
-          triggerVideoPreload();
+        if (animate && prevIdx !== target) {
+          const dir = target > prevIdx ? 1 : -1;
+          thumbEls[prevIdx].classList.remove('active');
+          currentIndex = target;
+          thumbEls[currentIndex].classList.add('active');
+          runSlideTransition(slideEls[prevIdx], slideEls[currentIndex], dir);
+          nudgeParticles(dir);
+        } else {
+          cancelActiveTransitions();
+          slideEls.forEach((s) => s.classList.remove('active'));
+          thumbEls.forEach((t) => t.classList.remove('active'));
+          currentIndex = target;
+          slideEls[currentIndex].classList.add('active');
+          thumbEls[currentIndex].classList.add('active');
         }
+
+        if (currentIndex >= 8) triggerVideoPreload();
 
         const pct = ((currentIndex + 1) / TOTAL) * 100;
         pageIndicator.textContent = pad2(currentIndex + 1) + ' / ' + pad2(TOTAL);
@@ -891,25 +2100,358 @@
         edgePrev.style.display = currentIndex === 0 ? 'none' : 'flex';
         edgeNext.style.display = currentIndex === TOTAL - 1 ? 'none' : 'flex';
 
+        updateTelemetryStrokes();
+        if (loupeActive) updateLoupeVisual();
+
         if (updateHash) {
           const newHash = '#' + (currentIndex + 1);
-          if (location.hash !== newHash) {
-            history.replaceState(null, '', newHash);
+          if (location.hash !== newHash) history.replaceState(null, '', newHash);
+        }
+        if (broadcast) syncPresenter(currentIndex);
+      }
+
+      function cycleEffect() {
+        effectIdx = (effectIdx + 1) % EFFECTS.length;
+        const ef = EFFECTS[effectIdx];
+        effectLabel.textContent = ef.short;
+        teleEffect.textContent = ef.name;
+        try { localStorage.setItem('ppt_effect_id', ef.id); } catch (_) {}
+        showToast('切页动效已切换：' + ef.name);
+      }
+
+      /* ============ CANVAS LASER + ANNOTATION ENGINE ============ */
+      function resizeFxCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+        fxCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function updateTelemetryStrokes() {
+        const list = strokesBySlide.get(currentIndex) || [];
+        teleStrokes.textContent = list.length + ' 笔';
+      }
+
+      function setToolMode(mode) {
+        toolMode = toolMode === mode ? 'none' : mode;
+        btnLaser.classList.toggle('active', toolMode === 'laser');
+        btnDraw.classList.toggle('active', toolMode === 'draw');
+        fxCanvas.classList.toggle('interactive', toolMode !== 'none');
+        fxCanvas.classList.toggle('cursor-laser', toolMode === 'laser');
+        fxCanvas.classList.toggle('cursor-draw', toolMode === 'draw');
+
+        if (toolMode === 'none') {
+          toolPill.classList.remove('visible');
+        } else {
+          toolPill.classList.add('visible');
+          const isDraw = toolMode === 'draw';
+          toolPillLabel.textContent = isDraw ? '批注画笔' : '激光笔模式';
+          drawColors.style.display = isDraw ? 'inline-flex' : 'none';
+          btnUndoStroke.style.display = isDraw ? 'inline-block' : 'none';
+          btnClearStrokes.style.display = isDraw ? 'inline-block' : 'none';
+          showToast(isDraw ? '已开启批注画笔（按住拖拽圈画，C 清屏）' : '已开启红金激光笔（按 L 或 Esc 退出）');
+        }
+      }
+
+      function getNormalizedPos(e) {
+        const rect = stage.getBoundingClientRect();
+        return {
+          nx: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+          ny: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)),
+          rect
+        };
+      }
+
+      fxCanvas.addEventListener('pointerdown', (e) => {
+        if (toolMode !== 'draw') return;
+        e.stopPropagation();
+        const { nx, ny } = getNormalizedPos(e);
+        isDrawing = true;
+        fxCanvas.setPointerCapture(e.pointerId);
+        activeStroke = { color: drawColor, points: [{ x: nx, y: ny }] };
+        if (!strokesBySlide.has(currentIndex)) strokesBySlide.set(currentIndex, []);
+        strokesBySlide.get(currentIndex).push(activeStroke);
+        updateTelemetryStrokes();
+      });
+
+      fxCanvas.addEventListener('pointermove', (e) => {
+        const { nx, ny } = getNormalizedPos(e);
+        lastPointer = { nx, ny };
+        if (toolMode === 'laser') {
+          laserTrail.push({ x: nx, y: ny, life: 1.0 });
+          if (laserTrail.length > 26) laserTrail.shift();
+        } else if (toolMode === 'draw' && isDrawing && activeStroke) {
+          activeStroke.points.push({ x: nx, y: ny });
+        }
+      });
+
+      fxCanvas.addEventListener('pointerup', () => {
+        isDrawing = false;
+        activeStroke = null;
+      });
+
+      fxCanvas.addEventListener('click', (e) => {
+        if (toolMode !== 'none') e.stopPropagation();
+      });
+
+      function drawSmoothStroke(ctx, stroke, w, h) {
+        const pts = stroke.points;
+        if (!pts.length) return;
+        ctx.save();
+        ctx.strokeStyle = stroke.color;
+        ctx.lineWidth = Math.max(3, w * 0.0032);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = stroke.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x * w, pts[0].y * h);
+        if (pts.length === 1) {
+          ctx.lineTo(pts[0].x * w + 0.1, pts[0].y * h + 0.1);
+        } else {
+          for (let i = 1; i < pts.length - 1; i++) {
+            const mx = ((pts[i].x + pts[i + 1].x) / 2) * w;
+            const my = ((pts[i].y + pts[i + 1].y) / 2) * h;
+            ctx.quadraticCurveTo(pts[i].x * w, pts[i].y * h, mx, my);
+          }
+          const last = pts[pts.length - 1];
+          ctx.lineTo(last.x * w, last.y * h);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /* ============ OPTICAL MAGNIFIER LOUPE ============ */
+      function updateLoupeVisual() {
+        const rect = stage.getBoundingClientRect();
+        const zoom = 2.3;
+        const x = lastPointer.nx * rect.width;
+        const y = lastPointer.ny * rect.height;
+        const loupeHalf = 124;
+        loupe.style.left = x + 'px';
+        loupe.style.top = y + 'px';
+        loupe.style.backgroundImage = 'url("' + SLIDES[currentIndex].file + '")';
+        loupe.style.backgroundSize = (rect.width * zoom) + 'px ' + (rect.height * zoom) + 'px';
+        loupe.style.backgroundPosition = (-(x * zoom - loupeHalf)) + 'px ' + (-(y * zoom - loupeHalf)) + 'px';
+      }
+
+      stage.addEventListener('mousemove', (e) => {
+        const { nx, ny } = getNormalizedPos(e);
+        lastPointer = { nx, ny };
+        if (loupeActive) updateLoupeVisual();
+      });
+
+      /* ============ AMBIENT PARTICLES + FX LOOP + LIVE FPS ============ */
+      const particles = [];
+      function initParticles() {
+        particleCanvas.width = window.innerWidth;
+        particleCanvas.height = window.innerHeight;
+        particles.length = 0;
+        const count = 34;
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * particleCanvas.width,
+            y: Math.random() * particleCanvas.height,
+            vx: (Math.random() - 0.5) * 0.28,
+            vy: -0.12 - Math.random() * 0.25,
+            r: 0.9 + Math.random() * 1.9,
+            a: 0.14 + Math.random() * 0.36
+          });
+        }
+      }
+
+      function nudgeParticles(dir) {
+        particles.forEach((p) => { p.vx += -dir * (0.9 + Math.random() * 0.9); });
+      }
+
+      const fpsHistory = new Array(38).fill(60);
+      let frameCount = 0;
+      let lastFpsTime = performance.now();
+
+      function renderFpsGraph() {
+        const w = fpsGraph.width;
+        const h = fpsGraph.height;
+        fpsCtx.clearRect(0, 0, w, h);
+        fpsCtx.strokeStyle = '#f2d79c';
+        fpsCtx.lineWidth = 1.5;
+        fpsCtx.beginPath();
+        fpsHistory.forEach((val, i) => {
+          const x = (i / (fpsHistory.length - 1)) * w;
+          const y = h - Math.max(2, Math.min(h - 2, (val / 75) * h));
+          if (i === 0) fpsCtx.moveTo(x, y);
+          else fpsCtx.lineTo(x, y);
+        });
+        fpsCtx.stroke();
+      }
+
+      function mainLoop(now) {
+        // 1. Render subtle gold dust particles
+        const pw = particleCanvas.width;
+        const ph = particleCanvas.height;
+        pCtx.clearRect(0, 0, pw, ph);
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.975;
+          if (Math.abs(p.vx) < 0.08) p.vx += (Math.random() - 0.5) * 0.02;
+          if (p.y < -10) { p.y = ph + 10; p.x = Math.random() * pw; }
+          if (p.x < -10) p.x = pw + 10;
+          if (p.x > pw + 10) p.x = -10;
+          pCtx.fillStyle = 'rgba(242, 215, 156, ' + p.a + ')';
+          pCtx.beginPath();
+          pCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          pCtx.fill();
+        }
+
+        // 2. Render annotations & laser pointer
+        const sw = stage.clientWidth;
+        const sh = stage.clientHeight;
+        fxCtx.clearRect(0, 0, sw, sh);
+
+        const slideStrokes = strokesBySlide.get(currentIndex);
+        if (slideStrokes && slideStrokes.length) {
+          for (let i = 0; i < slideStrokes.length; i++) {
+            drawSmoothStroke(fxCtx, slideStrokes[i], sw, sh);
           }
         }
+
+        if (laserTrail.length) {
+          for (let i = 0; i < laserTrail.length; i++) {
+            const pt = laserTrail[i];
+            pt.life -= 0.045;
+            if (pt.life <= 0) continue;
+            const px = pt.x * sw;
+            const py = pt.y * sh;
+            const ratio = (i + 1) / laserTrail.length;
+            if (i > 0 && laserTrail[i - 1].life > 0) {
+              fxCtx.strokeStyle = 'rgba(239, 68, 68, ' + (pt.life * 0.55) + ')';
+              fxCtx.lineWidth = Math.max(2, ratio * 7);
+              fxCtx.lineCap = 'round';
+              fxCtx.beginPath();
+              fxCtx.moveTo(laserTrail[i - 1].x * sw, laserTrail[i - 1].y * sh);
+              fxCtx.lineTo(px, py);
+              fxCtx.stroke();
+            }
+          }
+          const head = laserTrail[laserTrail.length - 1];
+          if (head && head.life > 0.1) {
+            const hx = head.x * sw;
+            const hy = head.y * sh;
+            const grad = fxCtx.createRadialGradient(hx, hy, 1, hx, hy, 22);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+            grad.addColorStop(0.28, 'rgba(255, 92, 92, 0.92)');
+            grad.addColorStop(0.65, 'rgba(220, 38, 38, 0.35)');
+            grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+            fxCtx.fillStyle = grad;
+            fxCtx.beginPath();
+            fxCtx.arc(hx, hy, 22, 0, Math.PI * 2);
+            fxCtx.fill();
+          }
+          while (laserTrail.length && laserTrail[0].life <= 0) laserTrail.shift();
+        }
+
+        // 3. Telemetry FPS sampler
+        frameCount++;
+        if (now - lastFpsTime >= 500) {
+          const fps = Math.round((frameCount * 1000) / (now - lastFpsTime));
+          frameCount = 0;
+          lastFpsTime = now;
+          fpsHistory.push(fps);
+          fpsHistory.shift();
+          if (telemetryPanel.classList.contains('open')) {
+            teleFps.textContent = fps;
+            renderFpsGraph();
+          }
+        }
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      /* ============ CHAPTER SCRUBBER HOVER PREVIEW ============ */
+      function getScrubberTarget(e) {
+        const rect = scrubberWrap.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const idx = Math.min(TOTAL - 1, Math.floor(ratio * TOTAL));
+        return { ratio, idx };
+      }
+
+      scrubberWrap.addEventListener('mousemove', (e) => {
+        const { ratio, idx } = getScrubberTarget(e);
+        const item = SLIDES[idx];
+        scrubberImg.src = item.file;
+        scrubberCh.textContent = item.chapter + ' · ' + pad2(item.num) + ' / ' + pad2(TOTAL);
+        scrubberTitle.textContent = item.title;
+        scrubberPreview.style.left = Math.max(15, Math.min(85, ratio * 100)) + '%';
+        scrubberPreview.classList.add('visible');
+      });
+
+      scrubberWrap.addEventListener('mouseleave', () => {
+        scrubberPreview.classList.remove('visible');
+      });
+
+      scrubberWrap.addEventListener('click', (e) => {
+        const { idx } = getScrubberTarget(e);
+        goToSlide(idx);
+      });
+
+      /* ============ HUD, MODALS, PRESENTER LAUNCH ============ */
+      function showHud() {
+        document.body.classList.remove('hud-hidden');
+        clearTimeout(hudTimer);
+        hudTimer = setTimeout(() => {
+          if (!drawerBackdrop.classList.contains('open') && !helpBackdrop.classList.contains('open') && toolMode === 'none') {
+            document.body.classList.add('hud-hidden');
+          }
+        }, 3000);
       }
 
       function openDrawer() {
         drawerBackdrop.classList.add('open');
-        // Load all thumbnails when drawer opens
         drawerGrid.querySelectorAll('img[data-src]').forEach((img) => {
           if (!img.src) img.src = img.dataset.src;
         });
         showHud();
       }
 
-      function closeDrawer() {
-        drawerBackdrop.classList.remove('open');
+      function closeDrawer() { drawerBackdrop.classList.remove('open'); }
+      function toggleHelp() { helpBackdrop.classList.toggle('open'); }
+      function toggleBlackout() { blackout.classList.toggle('active'); }
+
+      function toggleTelemetry() {
+        const open = telemetryPanel.classList.toggle('open');
+        btnTelemetry.classList.toggle('active', open);
+        if (open) {
+          updateNetworkTelemetry();
+          renderFpsGraph();
+        }
+      }
+
+      function updateNetworkTelemetry() {
+        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (location.protocol === 'file:') {
+          teleNet.textContent = '本地离线模式';
+        } else if (conn) {
+          const eff = (conn.effectiveType || '').toUpperCase();
+          const dl = conn.downlink ? conn.downlink + ' Mbps' : '';
+          teleNet.textContent = [eff, dl].filter(Boolean).join(' · ') || '在线';
+        } else {
+          teleNet.textContent = navigator.onLine ? 'HTTPS 在线' : '已离线';
+        }
+      }
+
+      function openPresenterWindow() {
+        const base = location.href.split('#')[0].split('?')[0];
+        const url = base + '?mode=presenter#' + (currentIndex + 1);
+        presenterWin = window.open(url, 'ppt-presenter-console', 'width=1280,height=760,menubar=no,toolbar=no,location=no,status=no');
+        if (!presenterWin) {
+          showToast('弹窗被浏览器拦截，请允许弹出窗口后重试');
+        } else {
+          teleSync.textContent = '已开启双屏';
+          showToast('演讲者双屏控制台已打开，支持双向同步');
+          setTimeout(() => syncPresenter(currentIndex), 450);
+        }
       }
 
       function toggleFullscreen() {
@@ -920,79 +2462,137 @@
         }
       }
 
-      function showHud() {
-        document.body.classList.remove('hud-hidden');
-        clearTimeout(hudTimer);
-        hudTimer = setTimeout(() => {
-          if (!drawerBackdrop.classList.contains('open')) {
-            document.body.classList.add('hud-hidden');
-          }
-        }, 2800);
+      // Listen to Presenter View commands
+      function handleRemoteCmd(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'presenter-ready') {
+          teleSync.textContent = '已连接双屏';
+          syncPresenter(currentIndex);
+        } else if (msg.type === 'cmd-goto') {
+          goToSlide(msg.index, { broadcast: false });
+        } else if (msg.type === 'cmd-effect') {
+          cycleEffect();
+        } else if (msg.type === 'cmd-blackout') {
+          toggleBlackout();
+        } else if (msg.type === 'cmd-video-toggle' && videoEl) {
+          if (currentIndex !== VIDEO_SLIDE_INDEX) goToSlide(VIDEO_SLIDE_INDEX);
+          if (videoEl.paused) startVideoPlayback();
+          else videoEl.pause();
+        }
       }
 
-      // Event listeners
+      if (channel) channel.onmessage = (e) => handleRemoteCmd(e.data);
+      window.addEventListener('message', (e) => handleRemoteCmd(e.data));
+
+      // Button events
       btnPrev.addEventListener('click', () => goToSlide(currentIndex - 1));
       btnNext.addEventListener('click', () => goToSlide(currentIndex + 1));
       edgePrev.addEventListener('click', (e) => { e.stopPropagation(); goToSlide(currentIndex - 1); });
       edgeNext.addEventListener('click', (e) => { e.stopPropagation(); goToSlide(currentIndex + 1); });
-
+      btnEffect.addEventListener('click', cycleEffect);
+      btnLaser.addEventListener('click', () => setToolMode('laser'));
+      btnDraw.addEventListener('click', () => setToolMode('draw'));
       btnOutline.addEventListener('click', openDrawer);
+      btnPresenter.addEventListener('click', openPresenterWindow);
+      btnTelemetry.addEventListener('click', toggleTelemetry);
+      btnHelp.addEventListener('click', toggleHelp);
+      btnFullscreen.addEventListener('click', toggleFullscreen);
       btnCloseDrawer.addEventListener('click', closeDrawer);
-      drawerBackdrop.addEventListener('click', (e) => {
-        if (e.target === drawerBackdrop) closeDrawer();
+      btnCloseHelp.addEventListener('click', () => helpBackdrop.classList.remove('open'));
+      btnCloseTele.addEventListener('click', toggleTelemetry);
+      blackout.addEventListener('click', toggleBlackout);
+
+      drawerBackdrop.addEventListener('click', (e) => { if (e.target === drawerBackdrop) closeDrawer(); });
+      helpBackdrop.addEventListener('click', (e) => { if (e.target === helpBackdrop) helpBackdrop.classList.remove('open'); });
+
+      btnExitTool.addEventListener('click', () => setToolMode('none'));
+      btnUndoStroke.addEventListener('click', () => {
+        const list = strokesBySlide.get(currentIndex);
+        if (list && list.length) { list.pop(); updateTelemetryStrokes(); }
+      });
+      btnClearStrokes.addEventListener('click', () => {
+        strokesBySlide.delete(currentIndex);
+        updateTelemetryStrokes();
+        showToast('已清空当前页批注');
       });
 
-      btnFullscreen.addEventListener('click', toggleFullscreen);
-      document.addEventListener('fullscreenchange', () => {
-        btnFullscreen.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+      drawColors.querySelectorAll('.color-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          drawColor = btn.dataset.color;
+          drawColors.querySelectorAll('.color-swatch').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+        });
       });
 
       videoStatusBtn.addEventListener('click', () => {
-        if (videoDot.classList.contains('error')) {
-          retryVideoLoad();
-        } else if (!videoPreloadTriggered) {
-          triggerVideoPreload();
-        } else {
-          goToSlide(VIDEO_SLIDE_INDEX);
-        }
+        if (videoDot.classList.contains('error')) retryVideoLoad();
+        else if (!videoPreloadTriggered) triggerVideoPreload();
+        else goToSlide(VIDEO_SLIDE_INDEX);
       });
 
-      progressWrap.addEventListener('click', (e) => {
-        const rect = progressWrap.getBoundingClientRect();
-        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        const targetIdx = Math.min(TOTAL - 1, Math.floor(ratio * TOTAL));
-        goToSlide(targetIdx);
-      });
-
-      // Clicking slide canvas advances to next slide (except Slide 13 video box)
       stage.addEventListener('click', () => {
+        if (toolMode !== 'none') return;
         if (currentIndex < TOTAL - 1) goToSlide(currentIndex + 1);
       });
 
-      // Keyboard navigation
+      // Debounced mouse wheel navigation
+      window.addEventListener('wheel', (e) => {
+        if (drawerBackdrop.classList.contains('open') || helpBackdrop.classList.contains('open')) return;
+        if (Math.abs(e.deltaY) < 24 || wheelLock) return;
+        wheelLock = true;
+        if (e.deltaY > 0) goToSlide(currentIndex + 1);
+        else goToSlide(currentIndex - 1);
+        setTimeout(() => { wheelLock = false; }, 380);
+      }, { passive: true });
+
+      // Keyboard controls
       document.addEventListener('keydown', (e) => {
         showHud();
-        if (drawerBackdrop.classList.contains('open')) {
-          if (e.key === 'Escape' || e.key.toLowerCase() === 'g') {
+        const key = e.key.toLowerCase();
+
+        if (key === 'z' && !e.ctrlKey && !e.metaKey && !e.repeat) {
+          loupeActive = true;
+          loupe.classList.add('active');
+          updateLoupeVisual();
+          return;
+        }
+
+        if ((e.ctrlKey || e.metaKey) && key === 'z') {
+          const list = strokesBySlide.get(currentIndex);
+          if (list && list.length) {
             e.preventDefault();
-            closeDrawer();
+            list.pop();
+            updateTelemetryStrokes();
           }
           return;
         }
 
+        if (blackout.classList.contains('active')) {
+          if (key === 'b' || e.key === 'Escape') { e.preventDefault(); toggleBlackout(); }
+          return;
+        }
+
+        if (drawerBackdrop.classList.contains('open')) {
+          if (e.key === 'Escape' || key === 'g') { e.preventDefault(); closeDrawer(); }
+          return;
+        }
+
+        if (helpBackdrop.classList.contains('open')) {
+          if (e.key === 'Escape' || e.key === '?' || key === 'h') { e.preventDefault(); helpBackdrop.classList.remove('open'); }
+          return;
+        }
+
+        if (e.key === 'Escape' && toolMode !== 'none') {
+          e.preventDefault();
+          setToolMode('none');
+          return;
+        }
+
         switch (e.key) {
-          case 'ArrowRight':
-          case 'ArrowDown':
-          case 'PageDown':
-            e.preventDefault();
-            goToSlide(currentIndex + 1);
-            break;
-          case 'ArrowLeft':
-          case 'ArrowUp':
-          case 'PageUp':
-            e.preventDefault();
-            goToSlide(currentIndex - 1);
-            break;
+          case 'ArrowRight': case 'ArrowDown': case 'PageDown':
+            e.preventDefault(); goToSlide(currentIndex + 1); break;
+          case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+            e.preventDefault(); goToSlide(currentIndex - 1); break;
           case ' ':
             e.preventDefault();
             if (currentIndex === VIDEO_SLIDE_INDEX && videoEl) {
@@ -1002,42 +2602,57 @@
               goToSlide(currentIndex + 1);
             }
             break;
-          case 'Home':
-            e.preventDefault();
-            goToSlide(0);
+          case 'Home': e.preventDefault(); goToSlide(0); break;
+          case 'End':  e.preventDefault(); goToSlide(TOTAL - 1); break;
+          case 't': case 'T': e.preventDefault(); cycleEffect(); break;
+          case 'l': case 'L': e.preventDefault(); setToolMode('laser'); break;
+          case 'd': case 'D': e.preventDefault(); setToolMode('draw'); break;
+          case 'c': case 'C':
+            strokesBySlide.delete(currentIndex);
+            updateTelemetryStrokes();
+            showToast('已清空当前页批注');
             break;
-          case 'End':
-            e.preventDefault();
-            goToSlide(TOTAL - 1);
-            break;
-          case 'g':
-          case 'G':
-            e.preventDefault();
-            openDrawer();
-            break;
-          case 'f':
-          case 'F':
-            e.preventDefault();
-            toggleFullscreen();
-            break;
+          case 'g': case 'G': e.preventDefault(); openDrawer(); break;
+          case 'p': case 'P': e.preventDefault(); openPresenterWindow(); break;
+          case 'i': case 'I': e.preventDefault(); toggleTelemetry(); break;
+          case 'b': case 'B': e.preventDefault(); toggleBlackout(); break;
+          case 'f': case 'F': e.preventDefault(); toggleFullscreen(); break;
+          case '?': case 'h': case 'H': e.preventDefault(); toggleHelp(); break;
+        }
+      });
+
+      document.addEventListener('keyup', (e) => {
+        if (e.key.toLowerCase() === 'z' && loupeActive) {
+          loupeActive = false;
+          loupe.classList.remove('active');
         }
       });
 
       window.addEventListener('hashchange', () => {
         const n = parseInt(location.hash.replace('#', ''), 10);
-        if (!isNaN(n) && n >= 1 && n <= TOTAL) {
-          goToSlide(n - 1, false);
-        }
+        if (!isNaN(n) && n >= 1 && n <= TOTAL) goToSlide(n - 1, { updateHash: false });
+      });
+
+      window.addEventListener('resize', () => {
+        resizeFxCanvas();
+        initParticles();
       });
 
       window.addEventListener('mousemove', showHud);
 
-      // Initialize from URL hash if present
+      // Boot
+      effectLabel.textContent = EFFECTS[effectIdx].short;
+      teleEffect.textContent = EFFECTS[effectIdx].name;
+      updateNetworkTelemetry();
+      initParticles();
+      resizeFxCanvas();
+
       const initNum = parseInt(location.hash.replace('#', ''), 10);
       const startIdx = (!isNaN(initNum) && initNum >= 1 && initNum <= TOTAL) ? initNum - 1 : 0;
-      goToSlide(startIdx, false);
+      goToSlide(startIdx, { updateHash: false, animate: false, broadcast: false });
       showHud();
       preloadAllSlidesBackground();
+      requestAnimationFrame(mainLoop);
     })();
   </script>
 </body>
